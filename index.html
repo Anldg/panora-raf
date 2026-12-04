@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Panora Raf Asistanı</title>
-<meta name="panora-version" content="37">
+<meta name="panora-version" content="40">
 <style>
 :root{
   --bg:#F3F5F9; --surface:#FFFFFF; --ink:#141C2E; --muted:#5A6478; --line:#DCE1EA;
@@ -161,7 +161,7 @@ ul.diffs{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
       <form class="panel" id="codeForm" autocomplete="off">
         <label for="codeIn" style="font-size:13px;font-weight:600;color:var(--muted)">Ürün kodu (ör. 100000065149 ya da 125079197)</label>
         <input type="text" id="codeIn" inputmode="numeric" pattern="[0-9]*" placeholder="100000…" style="font-family:var(--f-mono);font-size:22px;letter-spacing:.04em">
-        <button class="btn btn-primary" type="submit" id="codeGo">Sorgula</button>
+        <div class="row"><button class="btn btn-primary" type="submit" id="codeGo">Sorgula</button><button class="btn btn-dark" type="button" id="scanBtn">📷 Barkod okut</button></div>
       </form>
       <div id="codeResult"></div>
       <div id="codeHistWrap" hidden><h3 style="margin-bottom:8px">Son sorgular</h3><div class="hist" id="codeHist"></div></div>
@@ -202,6 +202,18 @@ ul.diffs{margin:0;padding-left:20px;display:grid;gap:4px;font-size:14px}
   </div>
 </nav>
 <div class="toast" id="toast" hidden></div>
+<div id="scanner" hidden style="position:fixed;inset:0;z-index:30;background:#000;display:grid;grid-template-rows:1fr auto">
+  <div style="position:relative;overflow:hidden">
+    <video id="scanVideo" playsinline muted autoplay style="width:100%;height:100%;object-fit:cover"></video>
+    <div style="position:absolute;left:8%;right:8%;top:38%;height:24%;border:3px solid var(--accent);border-radius:12px;box-shadow:0 0 0 2000px rgba(0,0,0,.35)"></div>
+    <div style="position:absolute;left:10%;right:10%;top:50%;height:2px;background:#ff3b30;opacity:.8"></div>
+    <p id="scanMsg" style="position:absolute;left:0;right:0;top:calc(62% + 16px);text-align:center;color:#fff;font-size:15px;margin:0;padding:0 16px">Barkodu çerçevenin içine, yatay tut</p>
+  </div>
+  <div style="padding:16px;padding-bottom:calc(16px + env(safe-area-inset-bottom,0px));display:flex;gap:8px;background:#000">
+    <button class="btn btn-ghost" id="scanTorch" type="button" hidden>🔦 Işık</button>
+    <button class="btn btn-primary" id="scanClose" type="button" style="flex:1">Kapat</button>
+  </div>
+</div>
 <div id="sheet" hidden style="position:fixed;inset:0;z-index:20;background:rgba(10,15,30,.45);display:flex;align-items:flex-end">
   <div class="panel" style="width:100%;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))">
     <h3>Uygulama</h3>
@@ -362,6 +374,7 @@ $('#tab-ara').onclick=()=>show('ara');
 $('#tab-kiyas').onclick=()=>show('kiyas');
 $('#tab-kod').onclick=()=>{show('kod');setTimeout(()=>$('#codeIn').focus(),50)};
 window.panoraBack=function(){ // called by Android back button; return true if handled
+  if(!$('#scanner').hidden){closeScanner();return true}
   if(!$('#sheet').hidden){$('#sheet').hidden=true;return true}
   if(!$('#view-kiyas').hidden||!$('#view-kod').hidden){show('ara');return true}
   if(openId){openId=null;renderList();return true}
@@ -396,7 +409,7 @@ function card(x){
   // a product counts only if TEKNOSA sells it; marketplace-only items are shown just as 'not in store' when they match the search exactly
   const hide=(onlyIn.checked&&st==='none')||(!x.tk&&!(x.nt&&exact(x)));
   return `<div class="item${hide?' hide':''}" data-id="${x.id}"><button type="button">
-    <span class="nm">${hl(x.n)}</span>
+    <span class="nm">${isFav(x.id)?'<span style="color:var(--accent);-webkit-text-stroke:.5px var(--ink)">★</span> ':''}${hl(x.n)}${x.chg?` <span class="st ${x.chg.c}" style="font-size:11px">${esc(x.chg.t)}</span>`:''}</span>
     <span class="side"><span class="price">${x.p?TL(x.p):''}</span><span class="st ${cls}">${lbl}</span></span>
     <span class="ct">${esc(x.b)} · ${esc(x.leaf)}</span></button>
     ${open?`<div class="more">
@@ -404,7 +417,10 @@ function card(x){
       <button class="btn btn-ghost" data-act="spec" type="button">Özellikler</button>
       <button class="btn btn-ghost" data-act="tg" type="button">TeknoGaranti</button>
       <button class="btn btn-ghost" data-act="inst" type="button">Taksit</button>
+      <button class="btn btn-ghost" data-act="acc" type="button">Aksesuar</button>
+      <button class="btn btn-ghost" data-act="fav" type="button">${isFav(x.id)?'★ Takipte':'☆ Takibe al'}</button>
       <button class="btn btn-ghost" data-act="web" type="button">Teknosa’da aç</button></div>
+      <div data-acc></div>
       <div data-inst></div>
       <div data-tg></div>
       <div data-specs></div>
@@ -658,19 +674,31 @@ function md(t){ // tiny formatter for the AI answer: ## headings, - bullets, **b
   if(inUl)h+='</ul>';return h;
 }
 // renders an "ask AI" block into box; build() returns the prompt
+const REFINE=[['kisa','Daha kısa','Aynı içeriği yarı uzunlukta yaz; sadece en etkili cümleler kalsın.'],
+  ['ikna','Daha ikna edici','Daha ikna edici yaz: müşterinin kaybedeceği şeyi ve somut bir senaryoyu öne çıkar, kapanışı daha net yap. Yine dürüst ol, uydurma.'],
+  ['samimi','Daha samimi','Daha samimi ve sıcak yaz; mağazada müşteriyle sohbet eder gibi, resmiyetsiz ama saygılı.'],
+  ['basit','Daha basit','Teknik terimleri tamamen çıkar; teknolojiden anlamayan birine anlatır gibi yaz.']];
 function aiBlock(box,label,build){
   const has=!!AI.key();
   box.innerHTML=has?`<button class="btn btn-dark" data-aigo type="button" style="width:100%">✦ ${esc(label)}</button><div data-aiout></div>`
     :`<p class="muted" style="font-size:13px">Yapay zekâ için üstteki sarı etikete dokun ve Gemini anahtarını ekle.</p>`;
   const go=box.querySelector('[data-aigo]');if(!go)return;
-  go.onclick=async ev=>{ev.stopPropagation();const out=box.querySelector('[data-aiout]');go.disabled=true;
+  let lastPrompt='',lastText='';
+  async function run(prompt){
+    const out=box.querySelector('[data-aiout]');go.disabled=true;
     out.innerHTML='<div class="loading"><span class="spin"></span>Yapay zekâ yazıyor…</div>';
     const t0=Date.now();const tick=setInterval(()=>{const l=out.querySelector('.loading');if(l&&!l.dataset.custom)l.lastChild.textContent=`Yapay zekâ yazıyor… ${Math.round((Date.now()-t0)/1000)} sn`},1000);
-    try{const t=await AI.ask(await build(),m=>{const l=out.querySelector('.loading');if(l){l.dataset.custom=1;l.lastChild.textContent=m}});out.innerHTML=`<div class="panel" style="padding:12px;gap:6px;margin-top:8px;font-size:15px">${md(t)}<button class="btn btn-ghost" data-aicopy type="button" style="justify-self:start;min-height:36px;font-size:13px">Kopyala</button></div>`;
+    try{const t=await AI.ask(prompt,m=>{const l=out.querySelector('.loading');if(l){l.dataset.custom=1;l.lastChild.textContent=m}});lastText=t;
+      out.innerHTML=`<div class="panel" style="padding:12px;gap:6px;margin-top:8px;font-size:15px">${md(t)}
+        <div class="chips" style="flex-wrap:wrap;margin-top:4px">${REFINE.map(([k,l])=>`<button class="chip" data-ref="${k}" type="button">${l}</button>`).join('')}<button class="chip" data-aicopy type="button">Kopyala</button></div></div>`;
       out.querySelector('[data-aicopy]').onclick=async e=>{e.stopPropagation();try{await navigator.clipboard.writeText(t);toast('Kopyalandı')}catch(_){toast('Kopyalanamadı')}};
-      go.textContent='✦ Yeniden yaz'}
+      out.querySelectorAll('[data-ref]').forEach(b=>b.onclick=e=>{e.stopPropagation();const r=REFINE.find(x=>x[0]===b.dataset.ref);
+        run(`${lastPrompt}\n\nDAHA ÖNCE YAZDIĞIN CEVAP:\n${lastText}\n\nBu cevabı yeniden yaz. İstek: ${r[2]} Aynı başlık yapısını koru.`)});
+      go.textContent='✦ Baştan yaz'}
     catch(e){out.innerHTML=`<p class="note" style="margin-top:8px">${esc(e.message==='nokey'?'Önce Gemini anahtarını ekle.':e.message)}</p>`}
-    finally{clearInterval(tick);go.disabled=false}};
+    finally{clearInterval(tick);go.disabled=false}
+  }
+  go.onclick=async ev=>{ev.stopPropagation();lastPrompt=await build();run(lastPrompt)};
 }
 /* ---------- TeknoGaranti with AI (no online prices: store prices differ) ---------- */
 const TG_FACTS=`TeknoGaranti paketleri (Teknosa'nın resmi sayfasındaki kapsam):
@@ -762,10 +790,100 @@ ${rows}
 ## Müşteriye söyle
 (3 cümle, konuşur gibi, net bir öneriyle bitsin)`;
 }
+/* ---------- watch list: starred products, stock re-checked when the app opens ---------- */
+let favs=store.get('favs',[]);let favMeta=store.get('favMeta',{at:0});
+const isFav=id=>favs.some(f=>f.id===id);
+let favObjs=null;
+function favItems(){ // live objects so stock badges update in place
+  if(!favObjs||favObjs.length!==favs.length||favObjs.some((o,i)=>o.id!==favs[i].id)){
+    favObjs=favs.map(f=>{const ex=(favObjs||[]).find(o=>o.id===f.id);if(ex)return ex;const c=stockCache.get(f.id);
+      return Object.assign({},f,{st:f.tk?(c?c.s:(f.lastS||'wait')):'none',nt:!f.tk})});
+  }
+  return favObjs;
+}
+function toggleFav(x){
+  if(isFav(x.id)){favs=favs.filter(f=>f.id!==x.id);toast('Takipten çıkarıldı')}
+  else{if(favs.length>=30){toast('Takip listesi en fazla 30 ürün');return}
+    const c=stockCache.get(x.id);favs.unshift({id:x.id,n:x.n,b:x.b,c:x.c,leaf:x.leaf,p:x.p,tk:x.tk,u:x.u,lastS:x.st,lastQ:c?c.q:null});toast('Takibe alındı · açılışta stoğu kontrol edilir')}
+  store.set('favs',favs);if(!term)renderList();
+}
+async function refreshFavs(manual){
+  const items=favItems();if(!items.length)return;
+  if(manual){const b=$('#favRefresh');if(b){b.disabled=true;b.textContent='Yenileniyor…'}}
+  let changes=0;
+  for(const x of items){
+    if(!x.tk)continue;
+    const f=favs.find(z=>z.id===x.id);if(!f)continue;
+    try{const info=await stockInfo(x.id,null,true);
+      const was=f.lastS,wasQ=f.lastQ,inN=s=>s==='inStock'||s==='lowStock';
+      x.st=info.s;x.chg=null;
+      if(was&&was!=='wait'&&was!=='err'){
+        if(!inN(was)&&inN(info.s)){x.chg={t:'Yeni geldi',c:'in'};changes++}
+        else if(inN(was)&&!inN(info.s)){x.chg={t:'Tükendi',c:'no'};changes++}
+        else if(inN(info.s)&&wasQ!=null&&info.q!=null&&wasQ!==info.q){x.chg={t:`${wasQ}→${info.q} adet`,c:info.q<wasQ?'low':'in'};changes++}
+      }
+      f.lastS=info.s;f.lastQ=info.q;
+    }catch(e){if(e.message==='429'||e.message==='cooldown')break;x.st='err'}
+    if(!term)patch(x);
+  }
+  favMeta={at:Date.now()};store.set('favs',favs);store.set('favMeta',favMeta);
+  if(!term)renderList();
+  if(changes)toast(`Takip listesinde ${changes} üründe değişiklik var`);else if(manual)toast('Takip listesi güncel');
+}
+setTimeout(()=>{if(favs.length&&Date.now()-favMeta.at>5*60*1000)refreshFavs(false)},2500);
+
+/* ---------- accessories that Teknosa sells and Panora has ---------- */
+const COLORS=/\b(siyah|beyaz|mavi|lacivert|kırmızı|yeşil|mor|pembe|gri|gümüş|altın|lavanta|turuncu|sarı|bej|krem|grafit|titanyum|natürel|çöl|abis|buzul|burgonya|gece yarısı|yıldız ışığı|uzay|pamuk|gök|sis|adaçayı|kozmik|derin|açık|koyu|lacivertaş|rengi|renkli)\b/gi;
+function modelOf(x){
+  let n=String(x.n||'');const b=String(x.b||n.split(' ')[0]);
+  n=n.replace(new RegExp('^'+b.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\s+','i'),'');
+  n=n.replace(/\b\d+\s?(gb|tb)\b.*$/i,'').replace(COLORS,'').replace(/akıllı telefon|cep telefonu|akıllı saat|tablet|dizüstü bilgisayar|laptop|notebook|televizyon|yazıcı/gi,'').replace(/\s+/g,' ').trim();
+  return n.split(' ').slice(0,4).join(' ');
+}
+const VARIANTS=['pro','max','plus','ultra','mini','air','fe','lite','edge','fold','flip','+'];
+function accPlan(x){
+  const ck=catKind(x.c),m=modelOf(x),b=x.b||'';
+  const P={
+    phone:[[`${m} kılıf`,/kılıf/i,1],[`${m} ekran koruyucu`,/ekran koruyucu|koruyucu cam|temperli/i,1],[`${b} şarj adaptörü`,/adaptör|şarj aleti/i,0],[`${b} kulaklık`,/kulaklık/i,0]],
+    tablet:[[`${m} kılıf`,/kılıf/i,1],[`${b} kalem`,/kalem|pencil|pen/i,0],[`${b} klavye`,/klavye|keyboard/i,0]],
+    watch:[[`${m} kordon`,/kordon|kayış/i,0],[`${b} şarj`,/şarj/i,0]],
+    laptop:[[`laptop çantası`,/çanta|sırt/i,0],[`kablosuz mouse`,/mouse/i,0],[`usb-c hub`,/hub|çoklayıcı|dönüştürücü/i,0]],
+    tv:[[`tv askı aparatı`,/askı|aparat/i,0],[`${b} soundbar`,/soundbar/i,0],[`hdmi kablo`,/hdmi/i,0]],
+    printer:[[`${b} ${m} kartuş`,/kartuş|toner|mürekkep/i,0],[`fotokopi kağıdı`,/kağıt/i,0]],
+    audio:[[`${b} kulaklık kılıfı`,/kılıf/i,0]],
+    home:[[`${m} filtre`,/filtre|başlık|yedek|aksesuar/i,0],[`${b} ${m} aksesuar`,/aksesuar|başlık|filtre|yedek/i,0]],
+    other:[[`${m} aksesuar`,/aksesuar|kılıf|şarj|kablo/i,0]]};
+  return {m,plan:P[ck]||P.other};
+}
+async function renderAcc(box,x){
+  const {m,plan}=accPlan(x);const mt=norm(m).split(' ').filter(Boolean);const mVar=VARIANTS.filter(v=>mt.includes(v));
+  const seen=new Set([x.id]),found=[];
+  for(const [q,re,needModel] of plan){
+    let r;try{r=await parseSearch(q+':relevance:seller:teknosa',0)}catch(e){if(e.message==='429'||e.message==='cooldown')throw e;continue}
+    const ok=r.items.filter(i=>i.tk&&!i.oos&&!seen.has(i.id)&&re.test(i.n+' '+i.leaf)&&(!needModel||(()=>{const k=norm(i.n);return mt.every(t=>hasTok(k,t))&&!VARIANTS.some(v=>!mVar.includes(v)&&hasTok(k,v))})()));
+    ok.slice(0,3).forEach(i=>{seen.add(i.id);i.grp=q;found.push(i)});
+  }
+  if(!found.length){box.innerHTML=`<p class="muted" style="font-size:14px">${esc(m)} için Teknosa’nın sattığı uygun aksesuar bulunamadı.</p>`;return}
+  box.innerHTML=`<div class="panel" style="padding:12px;gap:8px"><h3>${esc(m)} için aksesuarlar</h3><div data-acclist style="display:grid;gap:6px"></div>
+    <p class="muted" style="font-size:12px">Satıcısı Teknosa olanlar; stok Panora için. Dokununca ayrıntısı açılır.</p></div>`;
+  const draw=()=>{const L=box.querySelector('[data-acclist]');if(!L)return;
+    const order={inStock:0,lowStock:1,wait:2,err:3,none:4};const arr=[...found].sort((a,b)=>(order[a.st||'wait']-order[b.st||'wait']));
+    L.innerHTML=arr.map(i=>{const st=i.st||'wait';const c=stockCache.get(i.id);return `<button type="button" data-accid="${i.id}" style="all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:2px 10px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;cursor:pointer">
+      <span style="font-size:14px;font-weight:600;line-height:1.3">${esc(i.n)}</span><span class="price" style="font-size:13px">${i.p?TL(i.p):''}</span>
+      <span class="muted" style="font-size:12px">${esc(i.leaf)}</span><span class="st ${ST[st][0]}" style="justify-self:end">${ST[st][1]}${(st==='inStock'||st==='lowStock')&&c&&c.q>0?' · '+c.q:''}</span></button>`}).join('')};
+  draw();
+  box.querySelector('[data-acclist]').addEventListener('click',e=>{const b=e.target.closest('[data-accid]');if(!b)return;e.stopPropagation();show('kod');$('#codeIn').value=b.dataset.accid;lookupCode(b.dataset.accid)});
+  for(const i of found){try{i.st=(await stockInfo(i.id)).s}catch(e){i.st='err';if(e.message==='429')break}draw()}
+}
 function renderList(){
   const box=$('#results');
   if(!term){
-    box.innerHTML=`<div class="empty"><strong>Ürün adını yazmaya başla</strong><span>Tam adı bilmen gerekmez: "s26", "v15", "airfryer xl" gibi. Sadece satıcısı Teknosa olan ürünler listelenir; her birinin Panora stoğuna anında bakılır.</span></div>`;
+    const fav=favItems();
+    box.innerHTML=(fav.length?`<div style="display:grid;gap:8px"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:4px"><h3>Takip listesi (${fav.length})</h3><button class="chip" id="favRefresh" type="button">↻ Stokları yenile</button></div>
+      <p class="muted" style="font-size:12px;margin:0" id="favWhen">${favMeta.at?'Son kontrol: '+new Date(favMeta.at).toLocaleString('tr-TR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):''}</p>
+      <div class="results codeview" style="padding:0">${fav.map(card).join('')}</div></div>`:'')+
+      `<div class="empty"><strong>Ürün adını yazmaya başla</strong><span>Tam adı bilmen gerekmez: "s26", "v15", "airfryer xl" gibi. Sadece satıcısı Teknosa olan ürünler listelenir; her birinin Panora stoğuna anında bakılır.${fav.length?'':' Sık sorulan ürünleri ☆ Takibe al ile buraya ekleyebilirsin.'}</span></div>`;
+    const fr=$('#favRefresh');if(fr)fr.onclick=()=>refreshFavs(true);
     $('#count').textContent='';$('#more').hidden=true;return;
   }
   if(!list.length){box.innerHTML=`<div class="empty"><strong>Sonuç yok</strong><span>Daha kısa ya da farklı yaz (ör. marka + model).</span></div>`;$('#more').hidden=true;$('#count').textContent='';return}
@@ -791,7 +909,13 @@ function updCount(){
   const vis=document.querySelectorAll('.item:not(.hide)').length;
   if(!vis&&!pend&&list.length&&!$('#noin')){$('#results').insertAdjacentHTML('beforeend',`<div class="empty" id="noin"><strong>${onlyIn.checked?'Bu sonuçlarda Panora’da olan yok':'Bu sonuçlarda satıcısı Teknosa olan ürün yok'}</strong><span>Daha fazla ürün yükle${onlyIn.checked?' ya da filtreyi kapat':''}.</span></div>`)}
 }
-function patch(x){document.querySelectorAll(`.item[data-id="${x.id}"]`).forEach(el=>{el.outerHTML=card(x)});const n=$('#noin');if(n)n.remove();updCount();if(x.st==='wait')watchStock()}
+function patch(x){document.querySelectorAll(`.item[data-id="${x.id}"]`).forEach(el=>{
+    // refresh only the header row so open panels (AI text, accessories, TeknoGaranti…) survive stock updates
+    const t=document.createElement('div');t.innerHTML=card(x);const fresh=t.firstElementChild;
+    const oldMore=el.querySelector('.more');
+    if(oldMore&&fresh.querySelector('.more')){el.className=fresh.className;el.replaceChild(fresh.querySelector(':scope>button'),el.querySelector(':scope>button'));
+      const fb=fresh.querySelector('[data-act=fav]'),ob=el.querySelector('[data-act=fav]');if(fb&&ob)ob.textContent=fb.textContent}
+    else el.replaceWith(fresh)});const n=$('#noin');if(n)n.remove();updCount();if(x.st==='wait')watchStock()}
 const stockQ=[];let stockBusy=0;
 const io=('IntersectionObserver' in window)?new IntersectionObserver(es=>{es.forEach(e=>{if(!e.isIntersecting)return;io.unobserve(e.target);const x=list.find(y=>y.id===e.target.dataset.id);if(x&&x.st==='wait'&&!stockQ.includes(x))stockQ.push(x)});pumpStock()},{rootMargin:'200px'}):null;
 function watchStock(){document.querySelectorAll('.item[data-id]').forEach(el=>{const x=list.find(y=>y.id===el.dataset.id);if(x&&x.st==='wait'&&!el.classList.contains('hide')){if(io)io.observe(el);else if(!stockQ.includes(x))stockQ.push(x)}});if(!io)pumpStock()}
@@ -844,12 +968,19 @@ function renderRecent(){const r=store.get('recent',[]);$('#recent').hidden=!r.le
 $('#recent').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;q.value=store.get('recent',[])[+b.dataset.i]||'';$('#clr').hidden=false;clearTimeout(deb);term=q.value.trim();runSearch(false)});
 renderRecent();
 
-let codeItems=[];const findItem=id=>list.find(y=>y.id===id)||codeItems.find(y=>y.id===id);
+let codeItems=[];const findItem=id=>list.find(y=>y.id===id)||codeItems.find(y=>y.id===id)||favItems().find(y=>y.id===id);
 async function itemClick(e){
   const it=e.target.closest('.item');if(!it)return;const x=findItem(it.dataset.id);if(!x)return;
   const act=e.target.closest('[data-act]');
   if(act&&act.dataset.act==='cmp'){addToCompare(x);return}
   if(act&&act.dataset.act==='web'){location.href='https://www.teknosa.com'+x.u;return}
+  if(act&&act.dataset.act==='fav'){toggleFav(x);it.outerHTML=card(x);return}
+  if(act&&act.dataset.act==='acc'){
+    const box=it.querySelector('[data-acc]');if(box.innerHTML){box.innerHTML='';return}
+    box.innerHTML='<div class="loading"><span class="spin"></span>Uygun aksesuarlar aranıyor…</div>';
+    try{await renderAcc(box,x)}catch(e){box.innerHTML=`<p class="muted">${e.message==='429'||e.message==='cooldown'?'Teknosa yavaşlamamızı istedi, birazdan tekrar dene.':'Aksesuarlar alınamadı.'}</p>`}
+    return;
+  }
   if(act&&act.dataset.act==='inst'){
     const box=it.querySelector('[data-inst]');if(box.innerHTML){box.innerHTML='';return}
     box.innerHTML='<div class="loading"><span class="spin"></span>Taksitler alınıyor…</div>';
@@ -879,8 +1010,14 @@ async function lookupCode(code){
   box.innerHTML='<div class="loading"><span class="spin"></span>Ürün aranıyor…</div>';$('#codeGo').disabled=true;
   try{
     let x=null;
-    try{const r=await parseSearch(code,0);x=r.items.find(i=>i.id===code)||null}catch(e){}
-    if(!x){ // not in search results (e.g. delisted online): fall back to the product description
+    // barcodes on boxes are EAN-13 (or UPC-A / EAN-8); Teknosa's own product codes start with 1 and are 9 or 12 digits
+    const byEan=async c=>{const e=c.length===12?'0'+c:c;try{const r=await parseSearch(':relevance:ean:'+e,0);return r.items[0]||null}catch(err){return null}};
+    const looksEan=code.length===13||code.length===8||(code.length===12&&!code.startsWith('1'));
+    if(looksEan)x=await byEan(code);
+    if(!x){try{const r=await parseSearch(code,0);x=r.items.find(i=>i.id===code)||null}catch(e){}}
+    if(!x&&!looksEan&&code.length>=12)x=await byEan(code);
+    if(x)code=x.id;
+    if(!x&&!looksEan){ // not in search results (e.g. delisted online): fall back to the product description
       try{const r=await tk('/getProductDescriptions?productCode='+code,{headers:{'X-Requested-With':'XMLHttpRequest'}});const j=await r.json();
         if(j&&j.name)x={id:code,n:j.name,b:'',c:'',leaf:'',p:0,o:0,tk:true,u:(j.url||'')+'?shopId=teknosa'}}catch(e){}
     }
@@ -909,6 +1046,76 @@ function renderCodeHist(){const h=store.get('codes',[]);$('#codeHistWrap').hidde
   $('#codeHist').innerHTML=h.map((c,i)=>`<button data-c="${i}" type="button"><span><span class="code">${esc(c.code)}</span><br>${esc(c.n.slice(0,48))}</span><small>${new Date(c.at).toLocaleDateString('tr-TR',{day:'2-digit',month:'2-digit'})}</small></button>`).join('')}
 $('#codeHist').addEventListener('click',e=>{const b=e.target.closest('[data-c]');if(!b)return;const c=store.get('codes',[])[+b.dataset.c];if(!c)return;$('#codeIn').value=c.code;lookupCode(c.code);window.scrollTo(0,0)});
 renderCodeHist();
+/* ---------- barcode scanner: camera + BarcodeDetector, with a built-in EAN-13 reader as fallback ---------- */
+const EAN_L=['3211','2221','2122','1411','1132','1231','1114','1312','1213','3112'].map(s=>s.split('').map(Number));
+const EAN_G=EAN_L.map(p=>p.slice().reverse());
+const EAN_FIRST={LLLLLL:0,LLGLGG:1,LLGGLG:2,LLGGGL:3,LGLLGG:4,LGGLLG:5,LGGGLL:6,LGLGLG:7,LGLGGL:8,LGGLGL:9};
+function eanCheck(d){let s=0;for(let i=0;i<12;i++)s+=d[i]*(i%2?3:1);return (10-s%10)%10===d[12]}
+function matchDigit(w,set){let best=-1,err=1e9;const t=w[0]+w[1]+w[2]+w[3];for(let d=0;d<10;d++){const p=set[d];let e=0;for(let k=0;k<4;k++)e+=Math.abs(w[k]*7/t-p[k]);if(e<err){err=e;best=d}}return err<1.6?{d:best,err}:null}
+function decodeRuns(runs){ // runs[0] is a dark bar
+  for(let i=0;i+59<=runs.length;i+=2){
+    const m=(runs[i]+runs[i+1]+runs[i+2])/3;if(m<1)continue;
+    if([0,1,2].some(k=>Math.abs(runs[i+k]-m)>m*0.6))continue;
+    const left=[],par=[];let ok=true;
+    for(let g=0;g<6&&ok;g++){const w=runs.slice(i+3+g*4,i+7+g*4);const a=matchDigit(w,EAN_L),b=matchDigit(w,EAN_G);
+      if(!a&&!b){ok=false;break}if(a&&(!b||a.err<=b.err)){left.push(a.d);par.push('L')}else{left.push(b.d);par.push('G')}}
+    if(!ok)continue;
+    const mid=runs.slice(i+27,i+32);if(mid.some(v=>Math.abs(v-m)>m*0.7))continue;
+    const right=[];for(let g=0;g<6&&ok;g++){const a=matchDigit(runs.slice(i+32+g*4,i+36+g*4),EAN_L);if(!a){ok=false;break}right.push(a.d)}
+    if(!ok)continue;
+    const f=EAN_FIRST[par.join('')];if(f===undefined)continue;
+    const d=[f,...left,...right];if(eanCheck(d))return d.join('');
+  }
+  return null;
+}
+function scanLine(px,w){ // grey values of one row -> EAN-13 or null; retried on a smoothed copy for noisy frames
+  const r=scanLine1(px,w);if(r)return r;
+  let q=Float32Array.from(px);for(let pass=0;pass<2;pass++){const o=new Float32Array(w);o[0]=q[0];o[w-1]=q[w-1];for(let i=1;i<w-1;i++)o[i]=(q[i-1]+2*q[i]+q[i+1])/4;q=o}
+  return scanLine1(q,w);
+}
+function scanLine1(px,w){
+  const win=Math.max(8,Math.round(w/40));const pre=new Float32Array(w+1);for(let i=0;i<w;i++)pre[i+1]=pre[i]+px[i];
+  const bits=new Uint8Array(w);for(let i=0;i<w;i++){const a=Math.max(0,i-win),b=Math.min(w,i+win);const mean=(pre[b]-pre[a])/(b-a);bits[i]=px[i]<mean-4?1:0}
+  const rr=[];let c=bits[0],l=0;for(let i=0;i<w;i++){if(bits[i]===c)l++;else{rr.push([c,l]);c=bits[i];l=1}}rr.push([c,l]);
+  const fromDark=a=>{const k=a.findIndex(r=>r[0]===1);return k<0?[]:a.slice(k).map(r=>r[1])};
+  return decodeRuns(fromDark(rr))||decodeRuns(fromDark(rr.slice().reverse()));
+}
+window.__scanLine=scanLine;
+let scanStream=null,scanTimer=null,scanLast='',scanHits=0,detector=null;
+async function openScanner(){
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Bu sürümde kamera yok. Yeni APK’yı kur.');return}
+  $('#scanner').hidden=false;$('#scanMsg').textContent='Kamera açılıyor…';
+  try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
+  catch(e){$('#scanner').hidden=true;toast(e.name==='NotAllowedError'?'Kamera izni verilmedi. Ayarlar → Uygulamalar → Panora Raf → İzinler’den aç.':'Kamera açılamadı');return}
+  const v=$('#scanVideo');v.srcObject=scanStream;try{await v.play()}catch(e){}
+  $('#scanMsg').textContent='Barkodu çerçevenin içine, yatay tut';
+  const track=scanStream.getVideoTracks()[0];
+  try{const caps=track.getCapabilities&&track.getCapabilities();$('#scanTorch').hidden=!(caps&&caps.torch)}catch(e){}
+  detector=null;
+  try{if('BarcodeDetector' in window){const f=await BarcodeDetector.getSupportedFormats();const want=['ean_13','ean_8','upc_a','code_128'].filter(x=>f.includes(x));if(want.length)detector=new BarcodeDetector({formats:want})}}catch(e){detector=null}
+  scanLast='';scanHits=0;const cv=document.createElement('canvas');const cx=cv.getContext('2d',{willReadFrequently:true});
+  const tick=async()=>{
+    if(!scanStream)return;
+    if(v.readyState>=2){
+      let code=null;
+      if(detector){try{const r=await detector.detect(v);const b=r.find(z=>/^\d{8,14}$/.test(z.rawValue));if(b)code=b.rawValue}catch(e){detector=null}}
+      if(!code){ // own EAN-13 reader on rows across the frame centre
+        const W=Math.min(960,v.videoWidth),H=Math.round(v.videoHeight*W/v.videoWidth);cv.width=W;cv.height=H;cx.drawImage(v,0,0,W,H);
+        for(const f of [0.5,0.45,0.55,0.4,0.6]){const y=Math.round(H*f)-2;const d=cx.getImageData(0,y,W,5).data;const g=new Float32Array(W); // 5 rows averaged against sensor noise
+          for(let i=0;i<W;i++){let t=0;for(let r=0;r<5;r++){const o=(r*W+i)*4;t+=d[o]*299+d[o+1]*587+d[o+2]*114}g[i]=t/5000}
+          code=scanLine(g,W);if(code)break}
+      }
+      if(code){ if(code===scanLast)scanHits++;else{scanLast=code;scanHits=1}
+        if(scanHits>=(detector?1:2)){try{navigator.vibrate&&navigator.vibrate(80)}catch(e){}closeScanner();show('kod');$('#codeIn').value=code;lookupCode(code);return}}
+    }
+    scanTimer=setTimeout(tick,120);
+  };
+  tick();
+}
+function closeScanner(){clearTimeout(scanTimer);if(scanStream){scanStream.getTracks().forEach(t=>t.stop());scanStream=null}$('#scanVideo').srcObject=null;$('#scanner').hidden=true}
+$('#scanBtn').onclick=openScanner;
+$('#scanClose').onclick=closeScanner;
+$('#scanTorch').onclick=async()=>{try{const t=scanStream.getVideoTracks()[0];const on=!t._torch;await t.applyConstraints({advanced:[{torch:on}]});t._torch=on}catch(e){toast('Işık açılamadı')}};
 
 /* ---------- compare ---------- */
 let slots=store.get('slots',[]);
