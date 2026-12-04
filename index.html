@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Panora Raf Asistanı</title>
-<meta name="panora-version" content="40">
+<meta name="panora-version" content="41">
 <style>
 :root{
   --bg:#F3F5F9; --surface:#FFFFFF; --ink:#141C2E; --muted:#5A6478; --line:#DCE1EA;
@@ -481,17 +481,18 @@ const W_INFO={
 };
 function wKind(w){const t=(w.type+' '+w.name).toLowerCase();if(/teknogaranti/.test(t))return 'teknogaranti';if(/protection|koruma/.test(t))return 'protection';if(/extra|ek garanti|uzat/.test(t))return 'extrawarranty';return ''}
 function catKind(c){
+  // Teknosa paths vary in depth (e.g. Telefon > Cep Telefonu > iOS Telefon > iPhone 15), so look at the whole path
   const parts=(c||'').toLocaleLowerCase('tr-TR').split(' > ').map(t=>t.trim()).filter(Boolean);
-  const tail=parts.slice(-2).join(' > '),leaf=parts[parts.length-1]||'';
-  if(/yazıcı|tarayıcı|kartuş|toner/.test(tail))return 'printer';
+  const path=parts.join(' > '),tail=parts.slice(-2).join(' > ');
+  if(/yazıcı|tarayıcı|kartuş|toner/.test(path))return 'printer';
+  if(/aksesuar|kılıf|şarj|kablo|tutucu|koruyucu|powerbank|adaptör|kordon|kayış/.test(tail))return 'other';
   if(/kulaklık|hoparlör|soundbar|ses sistem|müzik sistem/.test(tail))return 'audio';
-  if(/akıllı saat|akıllı bileklik/.test(tail))return 'watch';
-  if(/aksesuar|kılıf|şarj|kablo|tutucu|koruyucu|ekran koruma|powerbank/.test(leaf))return 'other';
-  if(/telefon/.test(leaf))return 'phone';
-  if(/tablet/.test(leaf))return 'tablet';
-  if(/laptop|notebook|dizüstü|masaüstü|all in one|bilgisayar$/.test(tail))return 'laptop';
-  if(/televizyon|\btv\b/.test(leaf))return 'tv';
-  if(/beyaz eşya|buzdolab|çamaşır|bulaşık|fırın|süpürge|ev aletleri|klima|kahve|mutfak|airfryer|ütü/.test(tail))return 'home';
+  if(/akıllı saat|akıllı bileklik/.test(path))return 'watch';
+  if(/cep telefonu|ios telefon|android telefon|akıllı telefon/.test(path))return 'phone';
+  if(/(^| > )tablet( > |$)|android tablet|ipad/.test(path))return 'tablet';
+  if(/laptop|notebook|dizüstü|masaüstü bilgisayar|all in one|imac|macbook/.test(path))return 'laptop';
+  if(/televizyon(?!,)|(^| > )tv( > |$)/.test(tail)||/ > televizyon$/.test(path))return 'tv';
+  if(/beyaz eşya|buzdolab|çamaşır|bulaşık|fırın|süpürge|ev aletleri|klima|kahve|mutfak|airfryer|ütü/.test(path))return 'home';
   return 'other';
 }
 // per product type: accusative noun, opening question, customer profiles [key, chip label, why-sentence]
@@ -844,7 +845,7 @@ const VARIANTS=['pro','max','plus','ultra','mini','air','fe','lite','edge','fold
 function accPlan(x){
   const ck=catKind(x.c),m=modelOf(x),b=x.b||'';
   const P={
-    phone:[[`${m} kılıf`,/kılıf/i,1],[`${m} ekran koruyucu`,/ekran koruyucu|koruyucu cam|temperli/i,1],[`${b} şarj adaptörü`,/adaptör|şarj aleti/i,0],[`${b} kulaklık`,/kulaklık/i,0]],
+    phone:[[`${m} kılıf`,/kılıf/i,1],[`${m} ekran koruyucu`,/ekran koruyucu|koruyucu|cam/i,1],[`${b} şarj adaptörü`,/şarj aleti|adaptör/i,0],[`${b} kulaklık`,/kulaklık/i,0]],
     tablet:[[`${m} kılıf`,/kılıf/i,1],[`${b} kalem`,/kalem|pencil|pen/i,0],[`${b} klavye`,/klavye|keyboard/i,0]],
     watch:[[`${m} kordon`,/kordon|kayış/i,0],[`${b} şarj`,/şarj/i,0]],
     laptop:[[`laptop çantası`,/çanta|sırt/i,0],[`kablosuz mouse`,/mouse/i,0],[`usb-c hub`,/hub|çoklayıcı|dönüştürücü/i,0]],
@@ -852,7 +853,7 @@ function accPlan(x){
     printer:[[`${b} ${m} kartuş`,/kartuş|toner|mürekkep/i,0],[`fotokopi kağıdı`,/kağıt/i,0]],
     audio:[[`${b} kulaklık kılıfı`,/kılıf/i,0]],
     home:[[`${m} filtre`,/filtre|başlık|yedek|aksesuar/i,0],[`${b} ${m} aksesuar`,/aksesuar|başlık|filtre|yedek/i,0]],
-    other:[[`${m} aksesuar`,/aksesuar|kılıf|şarj|kablo/i,0]]};
+    other:[[`${m} aksesuar`,/aksesuar|kılıf|şarj|kablo/i,1]]};
   return {m,plan:P[ck]||P.other};
 }
 async function renderAcc(box,x){
@@ -860,7 +861,7 @@ async function renderAcc(box,x){
   const seen=new Set([x.id]),found=[];
   for(const [q,re,needModel] of plan){
     let r;try{r=await parseSearch(q+':relevance:seller:teknosa',0)}catch(e){if(e.message==='429'||e.message==='cooldown')throw e;continue}
-    const ok=r.items.filter(i=>i.tk&&!i.oos&&!seen.has(i.id)&&re.test(i.n+' '+i.leaf)&&(!needModel||(()=>{const k=norm(i.n);return mt.every(t=>hasTok(k,t))&&!VARIANTS.some(v=>!mVar.includes(v)&&hasTok(k,v))})()));
+    const ok=r.items.filter(i=>i.tk&&!i.oos&&!seen.has(i.id)&&re.test(i.leaf+' '+(i.c||'').split(' > ').slice(-2).join(' '))&&!/oyun kolu|konsol/i.test(i.c||'')&&(!needModel||(()=>{const k=norm(i.n);return mt.every(t=>hasTok(k,t))&&!VARIANTS.some(v=>!mVar.includes(v)&&hasTok(k,v))})()));
     ok.slice(0,3).forEach(i=>{seen.add(i.id);i.grp=q;found.push(i)});
   }
   if(!found.length){box.innerHTML=`<p class="muted" style="font-size:14px">${esc(m)} için Teknosa’nın sattığı uygun aksesuar bulunamadı.</p>`;return}
@@ -1083,6 +1084,7 @@ function scanLine1(px,w){
 window.__scanLine=scanLine;
 let scanStream=null,scanTimer=null,scanLast='',scanHits=0,detector=null;
 async function openScanner(){
+  if(window.PanoraNative&&PanoraNative.apkVersion&&PanoraNative.apkVersion()<40){toast('Kamera için yeni APK (v4.0) kurulmalı. Sarı etikete dokunup sürümü kontrol et.');return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){toast('Bu sürümde kamera yok. Yeni APK’yı kur.');return}
   $('#scanner').hidden=false;$('#scanMsg').textContent='Kamera açılıyor…';
   try{scanStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1280},height:{ideal:720}},audio:false})}
