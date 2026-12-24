@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>SAP kod bulucu</title>
+<meta name="theme-color" content="#c92a16">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="SAP kod">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;800&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#170f0e);--ink:light-dark(#1d1210,#fbefec);--soft:light-dark(#6d5752,#c3aaa4);--red:light-dark(#c92a16,#b32512);--act:light-dark(#c92a16,#ff8570);--tint:light-dark(#fdeeea,#2a1a17);--line:light-dark(#ecd9d4,#43302b);--sun:#ffd23f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--act);outline-offset:2px}
+.w{max-width:760px;margin:auto;padding-inline:16px}
+h1,h2,p{margin:0}h2{font-size:20px;line-height:1.2}
+.main{background:var(--red);color:#fff;border-radius:12px;padding:10px 20px;font-weight:800}
+.sec{background:var(--tint);border-radius:12px;padding:10px 20px;font-weight:600}
+.main:disabled{opacity:.5}
+.soft{color:var(--soft);font-size:15px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{background:var(--red);color:#fff;padding-block:12px 20px}
+header :focus-visible{outline-color:#fff}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px}
+.bar button{font-weight:600;padding:0 14px;border-radius:12px;background:#0003}
+.bar b{font-weight:800}
+h1{font-size:clamp(32px,8vw,44px);line-height:1.05;font-weight:800;margin:14px 0 14px;text-wrap:balance;overflow-wrap:anywhere}
+#q{width:100%;height:50px;border:0;border-radius:12px;background:#fff;color:#1d1210;padding:0 16px;font-size:16px}
+#q::placeholder{color:#75605b}
+#crumbs:not(:empty){margin-bottom:12px}
+#crumbs{display:flex;flex-wrap:wrap;gap:6px}
+#crumbs button{background:#0003;border-radius:22px;padding:0 14px;font-size:15px;font-weight:600}
+#note{background:var(--sun);color:#1d1210;font-size:15px;padding-block:8px}
+main{padding-block:20px 48px}
+</style>
+<header><div class="w">
+  <div class="bar"><button id="back" type="button" hidden>← Geri</button><b id="brand">SAP kod bulucu</b><button id="manage" type="button">Ürün ekle</button></div>
+  <h1 id="title">Hangi ürün?</h1>
+  <div id="crumbs"></div>
+  <input id="q" type="search" autocomplete="off" aria-label="Ürün veya SAP kodu ara" placeholder="Model, renk veya SAP kodu ara">
+</div></header>
+<div id="note" role="status" hidden><div class="w"></div></div>
+
+<style>
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px}
+.tiles button{background:var(--tint);border-radius:18px;padding:16px 16px 14px;text-align:left;display:grid;gap:10px}
+.tiles svg{height:108px;width:100%}
+.tiles b{font-size:19px;font-weight:800;line-height:1.2}
+.list{border-top:1px solid var(--line)}
+.list button{width:100%;min-height:62px;display:flex;align-items:center;gap:14px;text-align:left;border-bottom:1px solid var(--line);padding:10px 4px}
+.list button:hover{background:var(--tint)}
+.list b{font-size:19px;font-weight:600;flex:1;line-height:1.25}
+.list small{font-size:15px;color:var(--soft);display:block;font-weight:400}
+.list i{color:var(--act);font-style:normal;font-size:22px}
+.dot{width:34px;height:34px;border-radius:50%;flex:none;border:1px solid #0003;box-shadow:inset -5px -5px 8px #0002}
+.res{background:var(--tint);border-radius:22px;padding:24px 20px;display:grid;justify-items:center;gap:14px;text-align:center}
+.res svg{height:210px;max-width:100%}
+.code{font-size:clamp(36px,11vw,64px);line-height:1.05;font-weight:800;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;user-select:all}
+.tag{background:var(--sun);color:#1d1210;border-radius:8px;padding:3px 10px;font-weight:600;font-size:15px}
+.row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.res .sec{background:var(--bg)}
+.recent{margin-top:28px}.recent h2{margin-bottom:10px}
+.empty{padding:36px 0;display:grid;gap:14px;justify-items:start}
+</style>
+<main class="w" id="view" aria-live="polite"><p class="soft">Katalog yükleniyor…</p></main>
+
+<style>
+#admin{padding-block:20px 48px}
+#admin section{margin-bottom:36px}
+#admin h2{margin-bottom:6px}
+form,.paste{display:grid;gap:12px;margin-top:14px}
+form{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+label{font-weight:600;font-size:15px;display:grid;gap:4px}
+label input,textarea{border:1px solid var(--soft);border-radius:10px;background:var(--bg);padding:10px 12px;font-weight:400;font-size:16px;width:100%}
+textarea{min-height:170px;resize:vertical;white-space:pre;overflow-x:auto}
+.full{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:10px;justify-content:start;align-items:center}
+.msg{font-weight:600;white-space:pre-line}
+</style>
+<div class="w" id="admin" hidden>
+  <section><h2 id="fh">Tek ürün ekle</h2><p class="soft">Hafızası olmayan ürünlerde o kutuyu boş bırak, uygulama o adımı atlar.</p>
+  <form id="form">
+    <label>Kategori<input id="f0" list="l0" autocomplete="off" placeholder="Telefon"></label>
+    <label>Marka<input id="f1" list="l1" autocomplete="off" placeholder="Apple"></label>
+    <label>Model<input id="f2" list="l2" autocomplete="off" placeholder="iPhone 17 Pro"></label>
+    <label>Hafıza, boyut veya donanım<input id="f3" autocomplete="off" placeholder="256 GB"></label>
+    <label>Renk<input id="f4" autocomplete="off" placeholder="Gümüş"></label>
+    <label>SAP kodu<input id="f5" inputmode="numeric" autocomplete="off"></label>
+    <div class="full"><button class="main" id="save">Kaydet</button><button class="sec" type="button" id="del" hidden>Bu ürünü sil</button><button class="sec" type="button" id="cancel" hidden>Vazgeç</button></div>
+    <p class="full msg" id="fm" role="status"></p>
+  </form><datalist id="l0"></datalist><datalist id="l1"></datalist><datalist id="l2"></datalist></section>
+  <section><h2>Excel'den toplu ekle</h2><p class="soft">Sütun sırası: Kategori, Marka, Model, Hafıza, Renk, SAP kodu. Excel'de satırları seçip kopyala, buraya yapıştır. Aynı ürün varsa kodu güncellenir.</p>
+  <div class="paste"><textarea id="bulk" aria-label="Excel satırları" spellcheck="false" placeholder="Telefon&#9;Apple&#9;iPhone 17 Pro&#9;256 GB&#9;Gümüş&#9;SAP kodu"></textarea>
+  <p class="msg" id="bm" role="status"></p><div><button class="main" id="imp" type="button" disabled>Ekle</button></div></div></section>
+</div>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const low=s=>String(s).toLocaleLowerCase('tr').replace(/\s+/g,' ').trim();
+const cmp=(a,b)=>a.localeCompare(b,'tr',{numeric:true,sensitivity:'base'});
+
+/* Sayfaya gömülü liste: Claude hesabı olmadan açanlar bunu görür. Depo okununca yerini canlı liste alır.
+   Satır: kategori|marka|model>seçenek:renk=kod,renk=kod;seçenek:... */
+const LISTDATE='24 Aralık 2026';
+const LIST=`Telefon|Apple|iPhone 18 Pro>256 GB:Siyah=100000065149,Burgonya=100000065179,Gümüş=100000065183,Buzul Rengi=100000065198;512 GB:Siyah=100000065222,Burgonya=100000065223,Gümüş=100000065214,Buzul Rengi=100000065215;1 TB:Siyah=100000065230,Burgonya=100000065181,Buzul Rengi=100000065190;2 TB:Siyah=100000065191,Burgonya=100000065175,Gümüş=100000065167,Buzul Rengi=100000065176
+Telefon|Apple|iPhone 18 Pro Max>256 GB:Siyah=100000065168,Gümüş=100000065192,Buzul Rengi=100000065169;512 GB:Siyah=100000065200,Burgonya=100000065177,Gümüş=100000065193,Buzul Rengi=100000065201;1 TB:Siyah=100000065202,Gümüş=100000065184,Buzul Rengi=100000065203;2 TB:Siyah=100000065204,Buzul Rengi=100000065185,Burgonya=100000065194
+Telefon|Apple|iPhone 17 Pro Max>256 GB:Kozmik Turuncu=100000058776;512 GB:Abis=100000058792,Gümüş=100000058766;1 TB:Kozmik Turuncu=100000058767,Gümüş=100000058800;2 TB:Kozmik Turuncu=100000058769,Gümüş=100000058793,Abis=100000058810
+Telefon|Apple|iPhone 17>256 GB:Beyaz=100000058783,Siyah=100000058756,Sis Mavisi=100000058757,Ada Çayı=100000058774,Lavanta=100000058763;512 GB:Sis Mavisi=100000058784,Lavanta=100000058777,Beyaz=100000058772,Siyah=100000058758,Ada Çayı=100000058773
+Telefon|Apple|iPhone 17 Pro>512 GB:Kozmik Turuncu=100000058775;1 TB:Kozmik Turuncu=100000058787
+Telefon|Apple|iPhone Air>256 GB:Uzay Siyahı=100000058794,Gök Mavisi=100000058795
+Telefon|Apple|iPhone 17e>256 GB:Siyah=100000061646,Beyaz=100000061663,Açık Pembe=100000061656
+Telefon|Apple|iPhone Duo>256 GB:Gece Rengi=100000065211,Yıldız Rengi=100000065221;512 GB:Yıldız Rengi=100000065212,Gece Rengi=100000065187
+Telefon|Samsung|Galaxy S26 Ultra 5G>512 GB:Siyah=100000061483,Mor=100000061511,Mavi=100000061484,Beyaz=100000061512;256 GB:Mavi=100000061494,Mor=100000061486,Beyaz=100000061510,Siyah=100000061482
+Telefon|Samsung|Flip8 5G>256 GB:Pembe=100000063696,Gri=100000063669;512 GB:Siyah=100000063697,Krem=100000063701
+Telefon|Samsung|Galaxy A57 5G>256 GB:Gri=100000062357,Buz Mavi=100000062358,Lacivert=100000062356,Lila=100000062370
+Telefon|Samsung|Galaxy A17 5G>256 GB:Siyah=100000058127,Gri=100000058142,Mavi=100000058134
+Telefon|Samsung|Galaxy S26 5G>256 GB:Siyah=100000061495,Mor=100000061493,Mavi=100000061504,Beyaz=100000061505
+Telefon|Xiaomi|Redmi Note 15 Pro 5G>256 GB:Titanyum=100000060652,Siyah=100000060629
+Telefon|Samsung|Galaxy A37 5G>256 GB:Antrasit=100000062355,Mor=100000062363,Beyaz=100000062339,Yeşil=100000062338
+Telefon|Samsung|Fold8 Ultra 5G>1 TB:Mürdüm=100000063703,Krem=100000063710;512 GB:Gri=100000063685,Krem=100000063684,Mürdüm=100000063698;256 GB:Gri=100000063668,Mürdüm=100000063683,Krem=100000063666
+Telefon|Xiaomi|17T>256 GB:Opal Beyazı=100000062965,Mor=100000062964
+Telefon|Oppo|Reno15 PRO 5G>512 GB:Alacakaranlık Kahvesi=100000060715
+Telefon|Samsung|Fold8 5G>1 TB:Lavanta=100000063679,Gri=100000063682;256 GB:Lavanta=100000063681,Gri=100000063677,Krem=100000063667;512 GB:Gri=100000063694,Lavanta=100000063678
+Telefon|Samsung|Galaxy S26+ 5G>256 GB:Siyah=100000061516,Beyaz=100000061518,Mavi=100000061517
+Telefon|Huawei|Pura 90S Pro Max>:Grafit Siyahı=100000064108,Altın=100000064127
+Telefon|Tecno|Camon 50 Ultra 5G>256 GB:Siyah=100000063181,Titanyum=100000063551
+Telefon|Xiaomi|Redmi Note 15 Pro+ 5G>256 GB:Kahverengi=100000060626
+Telefon|Honor|600 Lite 5G>256 GB:Siyah=100000062494,Gri=100000062502,Yeşil=100000062501
+Telefon|Honor|600 5G>512 GB:Altın Beyazı=100000062495,Siyah=100000062511,Turuncu=100000062512
+Telefon|Oppo|Reno16 F 5G>256 GB:Parlak Beyaz=100000063448,Alacakaranlık Moru=100000063464;128 GB:Alacakaranlık Moru=100000063449,Aurora Lila=100000063734,Parlak Beyaz=100000063457
+Telefon|Xiaomi|Redmi A7 Pro>128 GB:Siyah=100000064148,Sis Mavisi=100000064152,Palmiye Yeşili=100000064118
+Telefon|Oppo|Reno16 5G>256 GB:Aurora Lila=100000063704,Alacakaranlık Moru=100000063474
+Telefon|Oppo|A5 5G>256 GB:Mistik Beyaz=100000057697,Aurora Yeşil=100000057698
+Telefon|Oppo|Reno16 Pro 5G>512 GB:Yıldız Işığı Siyahı=100000063461,Parlak Beyaz=100000063480
+Telefon|Vivo|Y31 5G>256 GB:Beyaz=100000061947,Yeşil=100000061980
+Telefon|Vivo|V70 5G>256 GB:Siyah=100000061528
+Telefon|Tecno|Pova Curve 2 5G>256 GB:Titanyum=100000062738,Gümüş=100000062753
+Telefon|Oppo|A6T 5G>256 GB:Kristal Mavi=100000061843,Kristal Mor=100000061842;128 GB:Kristal Mor=100000061841,Kristal Mavi=100000061827
+Telefon|Huawei|Pura 90S Pro>512 GB:Turuncu=100000064130;256 GB:Beyaz=100000064132
+Telefon|Vivo|V70 FE 5G>512 GB:Mavi=100000061570;256 GB:Gümüş=100000061547,Mavi=100000061571
+Telefon|Oppo|Reno15 F 5G>256 GB:Alacakaranlık Mavisi=100000063304,Aurora Mavisi=100000063305
+Telefon|Vivo|Y11D>256 GB:Siyah=100000062900,Platin=100000062891
+Telefon|Vivo|Y05>128 GB:Mavi=100000062675,Siyah=100000062674
+Telefon|Vivo|Y21 5G>256 GB:Siyah=100000063343,Gold=100000063329;128 GB:Gold=100000063452
+Telefon|Samsung|Galaxy S26 FE 5G>256 GB:Yaban Mersini=100000065023,Su Yeşili=100000065017,Grafit Gri=100000065022
+Telefon|Honor|X7E Plus 5G>128 GB:Gümüş=100000065576,Siyah=100000065563
+Telefon|Samsung|Galaxy A08 LTE>128 GB:Lacivert=100000065595,Gümüş=100000065559,Yeşil=100000065558
+Telefon|Vivo|V80 Lite 5G>128 GB:Siyah=100000065839;256 GB:Siyah=100000065838,Beyaz=100000065829
+Telefon|Tecno|Spark 50 5G>256 GB:Siyah=100000065895
+Telefon|Xiaomi|Redmi 17>256 GB:Meşe Yeşili=100000065963
+Telefon|Xiaomi|Redmi 17 4G>256 GB:Derin Mavi=100000065962,Lotus Moru=100000065944,Siyah=100000065943
+Telefon|Xiaomi|Redmi 17 5G>256 GB:Derin Mavi=100000065953,Canlı Turuncu=100000065945,Siyah=100000065931
+Telefon|Samsung|Galaxy A18 LTE>128 GB:Gümüş=100000065961,Siyah=100000065960,Açık Mavi=100000065942
+Telefon|Tecno|Camon Slim 5G>256 GB:Siyah=100000065973
+Telefon|Oppo|Find X10>512 GB:Sisli Gri=100000066365,Buzul Mavisi=100000066391;256 GB:Sisli Gri=100000066383
+Telefon|Honor|X9E Pro 5G>256 GB:Gece Siyahı=100000066512,Kızıl Kahverengi=100000066521
+Telefon|Oppo|A7 Pro>128 GB:Parlak Titanyum=100000066616
+Telefon|Xiaomi|18 Pro Max>512 GB:Siyah=100000066640,Bordo=100000066626,Kozmik Mavi=100000066625,Beyaz=100000066609
+Telefon|Xiaomi|18 Pro>512 GB:Siyah=100000066631,Bordo=100000066624,Beyaz=100000066623,Kozmik Mavi=100000066619
+Telefon|Samsung|Galaxy A27 5G>256 GB:Pembe=100000063643,Siyah=100000063614,Mavi=100000063613
+Telefon|General Mobile|GM 26 Pro 5G>256 GB:Yıldız Tozu=100000063972,Derin Uzay=100000063965
+Telefon|Tecno|Spark 50 Pro>256 GB:Titanyum=100000064204,Siyah=100000064203
+Telefon|Tecno|Pova 8 5G>256 GB:Siyah=100000064198
+Telefon|Xiaomi|Redmi Note 17 5G>256 GB:Turkuaz Mavisi=100000064768,Galaksi Moru=100000064769,Siyah=100000064786
+Telefon|Xiaomi|Redmi Note 17 Pro 5G>256 GB:Gök Mavisi=100000064784,Siyah=100000064792,Mor=100000064793,Saten Turuncu=100000064800
+Telefon|Xiaomi|Redmi Note 17 Pro Max 5G>256 GB:Yeşil=100000064785,Siyah=100000064796,Bulut Pembesi=100000064801
+Telefon|Xiaomi|Redmi Note 17 4G>256 GB:Galaksi Moru=100000064794,Turkuaz Mavisi=100000064797,Siyah=100000064810
+Telefon|Tecno|Pova 8 Pro 5G>256 GB:Siyah=100000064739,Beyaz=100000064760
+Akıllı saat|Apple|Watch Ultra 4 GPS + Cellular>49 mm:Natürel Titanyum / Buzlu Gri Ocean Kordon=100000065245,Siyah Titanyum / Burgonya Alpine Loop M=100000065254
+Akıllı saat|Apple|Watch Series 12 GPS>42 mm:Uzay Grisi Alüminyum / Lacivert Spor Kordon S/M=100000065279,Siyah Alüminyum / Siyah Spor Kordon M/L=100000065320,Uçuk Altın Alüminyum / Kum Beji Spor Kordon S/M=100000065312,Uçuk Altın Alüminyum / Kum Beji Spor Kordon M/L=100000065313,Koyu Bronz Alüminyum / Klasik Zeytin Yeşili Spor Kordon S/M=100000065314,Siyah Alüminyum / Siyah Spor Kordon S/M=100000065311,Koyu Bronz Alüminyum / Klasik Zeytin Yeşili Spor Kordon M/L=100000065299;46 mm:Uçuk Altın Alüminyum / Kum Beji Spor Kordon M/L=100000065317,Siyah Alüminyum / Siyah Spor Kordon S/M=100000065321,Uzay Grisi Alüminyum / Lacivert Spor Kordon M/L=100000065309,Siyah Alüminyum / Siyah Spor Kordon M/L=100000065322,Koyu Bronz Alüminyum / Klasik Zeytin Yeşili Spor Kordon S/M=100000065330,Uçuk Altın Alüminyum / Kum Beji Spor Kordon S/M=100000065316,Uzay Grisi Alüminyum / Lacivert Spor Kordon S/M=100000065315,Koyu Bronz Alüminyum / Klasik Zeytin Yeşili Spor Kordon M/L=100000065341
+Akıllı saat|Huawei|Watch GT6 Pro>46 mm:Siyah=100000059015,Titanyum=100000059007
+Akıllı saat|Huawei|Watch GT6>41 mm:Altın=100000059014;46 mm:Siyah=100000058984
+Akıllı saat|Huawei|Watch Fit 5>:Siyah=100000062770,Beyaz=100000062780,Mor=100000062771
+Akıllı saat|Huawei|Watch Fit 5 Pro>:Siyah=100000062772,Turuncu=100000062763,Beyaz=100000062762
+Akıllı saat|Samsung|Galaxy Watch9>44 mm:Gümüş=100000063656;40 mm:Koyu Gri=100000063661,Krem=100000063628
+Akıllı saat|Huawei|Band 11>:Mor=100000062306,Siyah=100000062326
+Akıllı saat|Huawei|Watch GT7 Pro>46 mm:Sarı=100000065063,Yeşil=100000065076,Siyah=100000065075
+Akıllı saat|Apple|Watch Series 12 GPS + Cellular>42 mm:Uzay Grisi Alüminyum / Lacivert Spor Kordon S/M=100000065340;46 mm:Siyah Alüminyum / Siyah Spor Kordon M/L=100000065334
+Akıllı saat|Huawei|Watch GT7>46 mm:Siyah=100000065031,Mavi=100000065060,Gri=100000065035;41 mm:Gri=100000065064,Mavi=100000065065,Pembe=100000065077
+Akıllı saat|Huawei|GT Runner 2>:Turuncu=100000062350
+Akıllı saat|Huawei|Watch Ultimate 2>:Yeşil=100000061901,Siyah=100000061074
+Akıllı saat|Apple|Watch SE 3 GPS>40 mm:Yıldız Işığı Alüminyum / Kum Beji Spor Kordon S/M=100000065289;44 mm:Gece Yarısı Alüminyum / Lacivert Spor Kordon M/L=100000065295,Gece Yarısı Alüminyum / Lacivert Spor Kordon S/M=100000065303
+Akıllı saat|Apple|Watch SE 3 GPS + Cellular>40 mm:Gece Yarısı Alüminyum / Lacivert Spor Kordon M/L=100000065297,Gece Yarısı Alüminyum / Lacivert Spor Kordon S/M=100000065277;44 mm:Gece Yarısı Alüminyum / Lacivert Spor Kordon M/L=100000065298,Yıldız Işığı Alüminyum / Kum Beji Spor Kordon S/M=100000065305,Gece Yarısı Alüminyum / Lacivert Spor Kordon S/M=100000065278
+Akıllı saat|Apple|Watch Series 11 GPS + Cellular>46 mm:Uzay Grisi Alüminyum / Siyah Sport Band S/M=100000066103,Gümüş Alüminyum / Sisli Mor Sport Band M/L=100000066102,Gümüş Alüminyum / Sisli Mor Sport Band S/M=100000066092,Rose Altın Alüminyum / Açık Pembe Sport Band S/M=100000066083,Natürel Titanyum / Koyu Gri Sport Band M/L=100000066101,Natürel Titanyum / Natürel Milanese Loop M/L=100000066096,Slate Titanyum / Siyah Sport Band M/L=100000066095,Altın Titanyum / Altın Milanese Loop M/L=100000066091,Slate Titanyum / Slate Milanese Loop M/L=100000066089,Altın Titanyum / Açık Pembe Sport Band M/L=100000066078,Altın Titanyum / Altın Milanese Loop S/M=100000066075,Natürel Titanyum / Koyu Gri Sport Band S/M=100000066074,Natürel Titanyum / Natürel Milanese Loop S/M=100000065978,Slate Titanyum / Slate Milanese Loop S/M=100000066130,Slate Titanyum / Siyah Sport Band S/M=100000066121,Altın Titanyum / Açık Pembe Sport Band S/M=100000066111;42 mm:Gümüş Alüminyum / Sisli Mor Sport Band M/L=100000066086,Uzay Grisi Alüminyum / Siyah Sport Band M/L=100000066109,Rose Altın Alüminyum / Açık Pembe Sport Band S/M=100000066108,Altın Titanyum / Açık Pembe Sport Band S/M=100000066104,Natürel Titanyum / Natürel Milanese Loop=100000066093,Altın Titanyum / Açık Pembe Sport Band M/L=100000066085,Altın Titanyum / Altın Milanese Loop=100000066084,Slate Titanyum / Siyah Sport Band S/M=100000066077,Slate Titanyum / Siyah Sport Band M/L=100000066076,Slate Titanyum / Slate Milanese Loop=100000066105,Natürel Titanyum / Koyu Gri Sport Band S/M=100000066106
+Akıllı saat|Apple|Watch Ultra 3 GPS + Cellular>49 mm:Natürel Titanyum / Açık Mavi Alpine Loop Orta=100000058973,Siyah Titanyum / Siyah Alpine Loop Küçük=100000058975,Natürel Titanyum / Açık Mavi Alpine Loop Küçük=100000058953,Natürel Titanyum / Açık Mavi Alpine Loop Büyük=100000058962
+Tablet|Samsung|Galaxy Tab S10 FE>128 GB:Gri=100000053803,Lacivert=100000053813,Gümüş=100000053807;256 GB:Lacivert=100000053823,Gri=100000053824,Gümüş=100000053812
+Tablet|Samsung|Galaxy Tab S10 Lite>128 GB:Gümüş=100000060696,Mercan=100000060684
+Tablet|Apple|iPad Air M4 11 inç>128 GB:Uzay Grisi=100000061671,Mavi=100000061674,Yıldız Işığı=100000061696,Mor=100000061676;256 GB:Uzay Grisi=100000061714,Mavi=100000061717;512 GB:Mavi=100000061657,Uzay Grisi=100000061735
+Tablet|Samsung|Galaxy Tab S10 FE+>128 GB:Gümüş=100000053830,Gri=100000053802,Lacivert=100000053822;256 GB:Gri=100000053821,Lacivert=100000053820,Gümüş=100000053811
+Tablet|Samsung|Galaxy Tab A11+>128 GB:Gümüş=100000060351;256 GB:Gümüş=100000060309
+Tablet|Samsung|Galaxy Tab S11 Ultra>512 GB:Gri=100000058318,Gümüş=100000058346
+Tablet|Samsung|Galaxy Tab A11>64 GB:Gri=100000059448,Gümüş=100000059480;128 GB:Gri=100000059472,Gümüş=100000059469
+Tablet|Apple|iPad Air M4 13 inç>128 GB:Uzay Grisi=100000061681,Mavi=100000061690,Mor=100000061691,Yıldız Işığı=100000061682;256 GB:Mor=100000061700,Yıldız Işığı=100000061692,Uzay Grisi=100000061659,Mavi=100000061683;512 GB:Yıldız Işığı=100000061694
+Tablet|Apple|iPad Pro 13 inç Standart cam>256 GB:Uzay Siyahı=100000059690,Gümüş=100000059667;1 TB:Gümüş=100000059649
+Tablet|Samsung|Galaxy Tab S11>128 GB:Gümüş=100000058359
+Tablet|Apple|iPad Pro 13 inç Nano-texture cam>1 TB:Gümüş=100000059665;2 TB:Gümüş=100000059681
+Tablet|Apple|iPad Air M4 11 inç Cellular>128 GB:Mor=100000061704;1 TB:Mor=100000061712,Yıldız Işığı=100000061689;512 GB:Yıldız Işığı=100000061677,Uzay Grisi=100000061710
+Tablet|Samsung|Galaxy Tab S12+>256 GB:Gümüş=100000065770,Gri=100000065760
+Tablet|Samsung|Galaxy Tab S12 Ultra>256 GB:Gümüş=100000065739,Gri=100000065738
+Tablet|Apple|iPad mini Standart cam>128 GB:Gece Yarısı=100000066283,Yıldız Işığı=100000066305;512 GB:Yıldız Işığı=100000066304,Gece Yarısı=100000066316;256 GB:Gece Yarısı=100000066306
+Tablet|Apple|iPad mini Nano-texture cam>256 GB:Gece Yarısı=100000066317,Yıldız Işığı=100000066323
+Bilgisayar|Apple|MacBook Air 13 M5>16 GB / 512 GB (10C CPU 8C GPU):Gök Mavisi=100000061767,Gece Yarısı=100000061766,Gümüş=100000061737,Yıldız Işığı=100000061765;16 GB / 1 TB (10C CPU 10C GPU):Yıldız Işığı=100000061745,Gümüş=100000061764,Gök Mavisi=100000061771,Gece Yarısı=100000061739;24 GB / 1 TB (10C CPU 10C GPU):Gümüş=100000061738,Yıldız Işığı=100000061757,Gök Mavisi=100000061768
+Bilgisayar|Apple|MacBook Neo 13 A18 Pro>8 GB / 256 GB (6C CPU 5C GPU):Indigo=100000061865,Blush=100000061858,Citrus=100000061856,Gümüş=100000061864;8 GB / 512 GB (6C CPU 5C GPU):Blush=100000061881,Indigo=100000061857,Citrus=100000061875,Gümüş=100000061880
+Bilgisayar|Apple|MacBook Pro 16 M5 Pro>24 GB / 1 TB (18C CPU 20C GPU):Gümüş=100000061748,Uzay Siyahı=100000061776;48 GB / 1 TB (18C CPU 20C GPU):Uzay Siyahı=100000061788
+Bilgisayar|Apple|MacBook Pro 16 M5 Max>48 GB / 2 TB (18C CPU 40C GPU):Gümüş=100000061800;36 GB / 2 TB (18C CPU 32C GPU):Gümüş=100000061794
+Bilgisayar|Apple|MacBook Pro 14 M5 Max>36 GB / 2 TB (18C CPU 32C GPU):Uzay Siyahı=100000061787,Gümüş=100000061783
+Bilgisayar|Apple|MacBook Pro 14 M5 Pro>24 GB / 2 TB (15C CPU 16C GPU):Gümüş=100000061813;24 GB / 2 TB (18C CPU 20C GPU):Gümüş=100000061775,Uzay Siyahı=100000061785;24 GB / 1 TB (15C CPU 16C GPU):Uzay Siyahı=100000066494
+Bilgisayar|Apple|MacBook Air 15 M5>16 GB / 1 TB (10C CPU 10C GPU):Gök Mavisi=100000061793;16 GB / 512 GB (10C CPU 10C GPU):Gök Mavisi=100000066477,Gece Yarısı=100000066509,Gümüş=100000066487;24 GB / 1 TB (10C CPU 10C GPU):Gök Mavisi=100000061792
+Bilgisayar|Apple|MacBook Pro 14 M6>16 GB / 1 TB (12C CPU 12C GPU):Uzay Siyahı=100000066354;24 GB / 1 TB (12C CPU 12C GPU):Gümüş=100000066355;32 GB / 1 TB (12C CPU 12C GPU):Uzay Siyahı=100000066356,Gümüş=100000066361
+Bilgisayar|Apple|MacBook Pro 16 M5 Pro PROLED>24 GB / 1 TB (18C CPU 20C GPU):Gümüş=100000066333,Uzay Siyahı=100000066358;48 GB / 1 TB (18C CPU 20C GPU):Gümüş=100000066334,Uzay Siyahı=100000066363
+Bilgisayar|Apple|MacBook Pro 14 M5 Pro PROLED>48 GB / 1 TB (18C CPU 20C GPU):Uzay Siyahı=100000066343;24 GB / 1 TB (15C CPU 16C GPU):Gümüş=100000066344,Uzay Siyahı=100000066359
+Bilgisayar|Apple|MacBook Pro 16 M5 Max PROLED>36 GB / 2 TB (18C CPU 32C GPU):Gümüş=100000066357,Uzay Siyahı=100000066370;48 GB / 2 TB (18C CPU 40C GPU):Uzay Siyahı=100000066362
+Kulaklık|Huawei|Freebuds SE 4>:Beyaz=100000058129,Siyah=100000058160
+Kulaklık|Huawei|FreeBuds 7i>:Siyah=100000060093,Beyaz=100000060074,Pembe=100000060063
+Kulaklık|JBL|Tune 730BT>:Siyah=100000061439,Mavi=100000061470,Bej=100000061450,Beyaz=100000061449
+Kulaklık|JBL|Tune 530BT>:Siyah=100000061451,Mavi=100000061407,Lavanta=100000061418,Beyaz=100000061438,Bej=100000061424
+Kulaklık|Huawei|Freeclip 2>:Mor=100000062679,Mavi=100000060491,Siyah=100000060480,Beyaz=100000060490
+Kulaklık|Apple|AirPods Max 2>:Mavi=100000062078,Yıldız Işığı=100000062086,Mor=100000062079,Turuncu=100000062087
+Kulaklık|JBL|Vibe Beam2>:Beyaz=100000061422,Siyah=100000061415,Mavi=100000061416
+Kulaklık|JBL|Tour Pro 3>:Mavi=100000061430
+Kulaklık|JBL|Wave Flex2>:Pembe=100000061420,Siyah=100000061379,Beyaz=100000061411,Mavi=100000061410
+Kulaklık|Huawei|FreeBuds Pro 5>:Beyaz=100000061662,Gri=100000061636,Mavi=100000062693,Kum Beji=100000061645
+Kulaklık|Huawei|FreeClip 2 S>:Uzay Gümüşü=100000064248,Derin Deniz Mavisi=100000064276
+Kulaklık|JBL|Vibe Buds2>:Siyah=100000061405,Beyaz=100000061421
+Kulaklık|JBL|Tune780BTNC>:Bej=100000061431
+Kulaklık|Huawei|Freebuds Neo>:Nebula Pembesi=100000066545,Buz Beyazı=100000066546,Yıldız Gümüşü=100000066555,Yıldız Siyahı=100000066556
+Kulaklık|Sony|WH-1000XM6>:Kum Taşı=100000064483,Siyah=100000064466
+Kulaklık|Sony|WH-CH720N>:Beyaz=100000064481,Mavi=100000064472,Siyah=100000064471
+Kulaklık|Sony|WH-1000XM5>:Pembe=100000064474,Mavi=100000064439
+Kulaklık|Sony|ULT Wear>:Orman Grisi=100000064465,Siyah=100000064464,Kırık Beyaz=100000064437
+Kulaklık|Sony|WF-C710N>:Siyah=100000064507,Mavi=100000064398,Beyaz=100000064443,Pembe=100000064430
+Kulaklık|Sony|WF-1000XM5>:Siyah=100000064451
+Kulaklık|Sony|WF-C510>:Beyaz=100000064444,Mavi=100000064433,Siyah=100000064432,Sarı=100000064418
+Kulaklık|Sony|LinkBuds S (WF-LS900N)>:Siyah=100000064426
+Telefon|Apple|iPhone 16>128 GB:Beyaz=100000017200,Pembe=100000017192,Laciverttaş=100000017201,Siyah=100000017178,Deniz Mavisi=100000017202
+Telefon|Apple|iPhone 16e>128 GB:Siyah=100000017800,Beyaz=100000017783
+Telefon|Apple|iPhone 15>128 GB:Mavi=100000020135,Siyah=100000020125
+Tablet|Apple|iPad A16>128 GB:Gümüş=100000048901,Mavi=100000048878,Pembe=100000048896,Sarı=100000048900;256 GB:Gümüş=100000048911,Mavi=100000048938,Pembe=100000048892,Sarı=100000048907;512 GB:Gümüş=100000048893
+Tablet|Apple|iPad mini 8.3 inç (önceki model)>128 GB:Mor=100000015933;512 GB:Uzay Grisi=100000015943
+Kulaklık|Apple|AirPods 5 (MKFW4TU/A)>:Beyaz=100000065339
+Kulaklık|Apple|AirPods 5 (MKFT4TU/A), kablosuz şarj kutulu>:Beyaz=100000065356
+Kulaklık|Apple|AirPods 4 (MXP63TU/A)>:Beyaz=100000030477
+Kulaklık|Apple|AirPods 4 gürültü engellemeli (MXP93TU/A)>:Beyaz=100000030458
+Kulaklık|Apple|AirPods Pro 3>:Beyaz=100000058886
+Akıllı saat|Apple|Watch Ultra 2 GPS + Cellular>49 mm:Natürel Titanyum / Uçuk Kahve Alpine Loop Büyük=100000041463`;
+const CATS=['Telefon','Tablet','Bilgisayar','Akıllı saat','Kulaklık','Aksesuar'];
+const ORDER=['telefon','tablet','bilgisayar','akıllı saat','kulaklık','aksesuar'];
+const STEP={'akıllı saat':'Hangi boyut?','bilgisayar':'Hangi donanım?','aksesuar':'Hangi seçenek?'};
+const HEX=[['kozmik turuncu','#e8702a'],['siyah titanyum','#2c2b2a'],['natürel titanyum','#b8b0a4'],['abis','#2b3a5c'],['burgonya','#6e1f2e'],['ada çayı','#a5b495'],['gece siyah','#1d1f26'],['gece rengi','#232a36'],['yıldız rengi','#efe5d6'],['uzay siyah','#1f1f22'],['uçuk altın','#efe0c4'],['açık pembe','#f5cdd6'],['nane','#b5dccb'],['jet siyah','#17171a'],['uzay gri','#5b5c61'],['gece yarısı','#232a36'],['gece mavisi','#26324d'],['yıldız ışığı','#efe5d6'],['sis mavisi','#9db4cf'],['gök mavisi','#c3d6e6'],['buz mavisi','#cfe0ee'],['deniz mavisi','#74a9ad'],['koyu mavi','#2b3a5c'],['laciverttaşı','#5468c4'],['lacivert','#24304f'],['adaçayı','#a5b495'],['lavanta','#cfc0e0'],['buzul','#c9dfe8'],['bordo','#6e1f2e'],['grafit','#47484c'],['turkuaz','#3db5b5'],['turuncu','#ef7d2d'],['kırmızı','#cc2430'],['kahve','#6f4a36'],['altın','#e3c69a'],['gold','#e3c69a'],['bej','#e2d4bd'],['krem','#f1e8d8'],['gümüş','#d9dadd'],['siyah','#222225'],['black','#222225'],['beyaz','#f7f6f3'],['white','#f7f6f3'],['pembe','#f0b3c4'],['yeşil','#7f9f84'],['sarı','#f2dc7d'],['mor','#a898c8'],['mavi','#7fa3cb'],['gri','#8d8f94']];
+const hex=c=>(HEX.find(h=>low(c).includes(h[0]))||[0,'#b9aaa6'])[1];
+
+const art=(cat,c)=>{const k=low(cat),o='stroke="#0004" stroke-width="1.5"',s='fill="#0002"',
+ cam=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#17171c" stroke="#fff6"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.25}" fill="#8fa8d8"/>`;
+ const g=k.includes('telefon')?`<rect x="65" y="6" width="70" height="146" rx="14" fill="${c}" ${o}/><path d="M113 6h8a14 14 0 0 1 14 14v118a14 14 0 0 1-14 14h-8z" ${s}/><rect x="70" y="12" width="60" height="38" rx="11" fill="#fff3" ${o}/>${cam(83,23,7.5)}${cam(83,40,7.5)}${cam(103,31,7.5)}<circle cx="121" cy="22" r="3" fill="#fff8d8"/>`
+ :k.includes('tablet')?`<rect x="42" y="8" width="116" height="144" rx="12" fill="${c}" ${o}/><rect x="50" y="16" width="100" height="128" rx="5" fill="#1d2233"/><path d="M50 118 98 60l52 44v35a5 5 0 0 1-5 5H55a5 5 0 0 1-5-5z" fill="#c92a16"/><path d="M50 144V126l42-26 58 30v14z" fill="#ffd23f"/>`
+ :/bilgisayar|laptop|pc/.test(k)?`<rect x="38" y="24" width="124" height="88" rx="8" fill="${c}" ${o}/><rect x="44" y="30" width="112" height="76" rx="3" fill="#1d2233"/><path d="M44 90 90 52l66 40v14H44z" fill="#c92a16"/><path d="M44 106V98l50-16 62 18v6z" fill="#ffd23f"/><path d="M20 112h160l-6 12a6 6 0 0 1-5 3H31a6 6 0 0 1-5-3z" fill="${c}" ${o}/><path d="M84 112h32l-3 5H87z" fill="#0003"/>`
+ :k.includes('saat')?`<path d="M78 48 82 6h36l4 42zM78 112l4 42h36l4-42z" fill="${c}" ${o}/><rect x="64" y="42" width="72" height="76" rx="21" fill="${c}" ${o}/><rect x="70" y="48" width="60" height="64" rx="16" fill="#17171c"/><circle cx="100" cy="80" r="21" fill="none" stroke="#c92a16" stroke-width="6" stroke-dasharray="100 32" stroke-linecap="round"/><circle cx="100" cy="80" r="12" fill="none" stroke="#ffd23f" stroke-width="6" stroke-dasharray="52 24" stroke-linecap="round"/><rect x="136" y="66" width="6" height="16" rx="3" fill="${c}" ${o}/>`
+ :k.includes('kulak')?`<path d="M50 100V82a50 50 0 0 1 100 0v18" fill="none" stroke="#0004" stroke-width="13"/><path d="M50 100V82a50 50 0 0 1 100 0v18" fill="none" stroke="${c}" stroke-width="10"/><rect x="38" y="84" width="30" height="56" rx="14" fill="${c}" ${o}/><rect x="132" y="84" width="30" height="56" rx="14" fill="${c}" ${o}/><rect x="62" y="90" width="12" height="44" rx="6" fill="#2a2526"/><rect x="126" y="90" width="12" height="44" rx="6" fill="#2a2526"/>`
+ :`<path d="M100 104v26a16 16 0 0 0 32 0v-10a14 14 0 0 1 28 0v32" fill="none" stroke="#a08f8a" stroke-width="6"/><rect x="62" y="34" width="76" height="72" rx="14" fill="${c}" ${o}/><path d="M118 34h6a14 14 0 0 1 14 14v44a14 14 0 0 1-14 14h-6z" ${s}/><path d="M82 34V14M118 34V14" stroke="#8b8f96" stroke-width="7" stroke-linecap="round"/><rect x="90" y="92" width="20" height="7" rx="3.5" fill="#2a2526"/>`;
+ return `<svg viewBox="0 0 200 160" aria-hidden="true">${g}</svg>`};
+
+/* Durum. items: {p:[kategori,marka,model,seçenek,renk], sap} */
+let items=[],docs=new Map(),base=new Set(),mode='embed',alone=false,path=[],db=null,ready=false,admin=false,editing=null,canEdit=true,busy=false;
+const embed=()=>LIST.split('\n').flatMap(l=>{const i=l.indexOf('>'),p=l.slice(0,i).split('|');return l.slice(i+1).split(';').flatMap(g=>{const j=g.indexOf(':');return g.slice(j+1).split(',').map(x=>{const e=x.lastIndexOf('=');return{p:[...p,g.slice(0,j),x.slice(0,e)],sap:x.slice(e+1)}})})});
+let recent=[];try{recent=JSON.parse(localStorage.getItem('sap-son')||'[]')}catch{}
+const under=p=>items.filter(i=>p.every((v,k)=>low(i.p[k])===low(v)));
+const opts=p=>{const m=new Map();for(const i of under(p)){const v=i.p[p.length],k=low(v);m.has(k)?m.get(k).n++:m.set(k,{v,n:1})}return[...m.values()]};
+const size=s=>{const a=[...s.replace(/\(.*\)/,'').matchAll(/(\d+(?:[.,]\d+)?)\s*(tb)?/gi)].map(m=>parseFloat(m[1].replace(',','.'))*(m[2]?1024:1));return a.length?a.at(-1)*1e4+a[0]:0};
+const sortOpts=(o,d)=>o.sort((a,b)=>d===0?((ORDER.indexOf(low(a.v))+1||99)-(ORDER.indexOf(low(b.v))+1||99)||cmp(a.v,b.v)):d===2?cmp(b.v,a.v):d===3?size(a.v)-size(b.v)||cmp(a.v,b.v):cmp(a.v,b.v));
+const skip=()=>{if(path.length===3){const o=opts(path);if(o.length===1&&!o[0].v)path=[...path,'']}};
+const label=p=>p.slice(1).filter(Boolean).join(' · ');
+
+function go(p,push=true){path=p;skip();admin=false;$('q').value='';draw();scrollTo(0,0);
+  if(push){const h=path.length?'adim-'+path.length:'baslangic';if(location.hash!=='#'+h)location.hash=h}}
+function up(){if(admin){admin=false;editing=null;draw();return}
+  if($('q').value){$('q').value='';draw();return}
+  let p=path.slice(0,-1);if(p.length===4&&!p[3])p=p.slice(0,3);if(p.length===3&&path[3]==='')p=p.slice(0,2);go(p)}
+addEventListener('hashchange',()=>{const n=+(location.hash.match(/^#adim-(\d)$/)||[0,0])[1];
+  if(n<path.length){let p=path.slice(0,n);if(n===3&&path[3]==='')p=path.slice(0,2);path=p;admin=false;draw()}});
+
+const rows=l=>`<div class="list">${l.map(i=>`<button type="button" data-sap="${items.indexOf(i)}"><span class="dot" style="background:${hex(i.p[4])}"></span><b>${esc(i.p[2])}<small>${esc([i.p[1],i.p[3],i.p[4]].filter(Boolean).join(' · '))}</small></b><small>${esc(i.sap)}</small></button>`).join('')}</div>`;
+
+function draw(){
+  const v=$('view'),q=low($('q').value),d=path.length;
+  $('admin').hidden=!admin;v.hidden=admin;$('q').hidden=admin;$('crumbs').hidden=admin||!!q;
+  $('back').hidden=!admin&&!d&&!q;$('brand').hidden=!$('back').hidden;
+  $('manage').hidden=admin||!canEdit||!ready;
+  const note=mode==='stale'?'Bağlantı yok. Kodlar güncel olmayabilir.':mode==='embed'&&alone?'Liste tarihi: '+LISTDATE:'';
+  $('note').hidden=!note;$('note').firstChild.textContent=note;
+  $('crumbs').innerHTML=path.map((x,i)=>x?`<button type="button" data-c="${i}" aria-label="${esc(x)}, değiştir">${esc(x)}</button>`:'').join('');
+  if(admin){$('title').textContent=editing?'Ürünü düzenle':'Ürün ekle';return}
+  $('title').textContent=q?'Arama':d===5?'SAP kodu':['Hangi ürün?','Hangi marka?','Hangi model?',STEP[low(path[0]||'')]||'Kaç GB?','Hangi renk?'][d];
+  if(q){const w=q.split(' '),f=items.filter(i=>{const t=low(i.p.join(' ')+' '+i.sap)+' '+low(i.p.join('')).replace(/ /g,'');return w.every(x=>t.includes(x))});
+    v.innerHTML=f.length?`<p class="soft" style="margin-bottom:10px">${f.length} sonuç${f.length>60?', ilk 60 gösteriliyor':''}</p>`+rows(f.slice(0,60)):'<div class="empty"><h2>Sonuç yok</h2><p>Daha kısa yaz ya da SAP kodunun bir bölümünü dene.</p></div>';return}
+  if(d===5){const i=under(path)[0];if(!i){go(path.slice(0,2));return}
+    v.innerHTML=`<div class="res">${art(i.p[0],hex(i.p[4]))}<p><b>${esc(label(i.p))}</b></p><p class="code">${esc(i.sap)}</p><div class="row"><button type="button" class="main" id="copy">Kodu kopyala</button><button type="button" class="sec" id="fresh">Yeni ürün</button>${canEdit&&ready?'<button type="button" class="sec" id="edit">Düzenle</button>':''}</div></div>`;
+    $('copy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText(i.sap);b.textContent='Kopyalandı'}catch{b.textContent='Koda basılı tutup kopyala'}setTimeout(()=>b.textContent='Kodu kopyala',2000)};
+    $('fresh').onclick=()=>go([]);if($('edit'))$('edit').onclick=()=>openAdmin(i);
+    recent=[i.sap,...recent.filter(x=>x!==i.sap)].slice(0,4);try{localStorage.setItem('sap-son',JSON.stringify(recent))}catch{}return}
+  const o=sortOpts(opts(path),d);
+  if(!o.length&&d){path=path.slice(0,-1);draw();return}
+  const TC=['#e8702a','#d9dadd','#c9dfe8','#f0b3c4','#2b3a5c','#f7f6f3'];
+  if(d===0){const r=recent.map(s=>items.find(i=>i.sap===s)).filter(Boolean);
+    v.innerHTML=`<div class="tiles">${o.map((x,k)=>`<button type="button" data-v="${esc(x.v)}">${art(x.v,TC[k%6])}<b>${esc(x.v)}</b></button>`).join('')}</div>`+(r.length?`<section class="recent"><h2>Son baktıkların</h2>${rows(r)}</section>`:'')}
+  else v.innerHTML=`<div class="list">${o.map(x=>`<button type="button" data-v="${esc(x.v)}">${d===4?`<span class="dot" style="background:${hex(x.v)}"></span>`:''}<b>${esc(x.v||'Belirtilmemiş')}</b><i aria-hidden="true">›</i></button>`).join('')}</div>`;
+}
+$('view').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v!==undefined)go([...path,b.dataset.v]);else if(b.dataset.sap)go(items[b.dataset.sap].p.slice())};
+$('crumbs').onclick=e=>{const b=e.target.closest('button');if(b)go(path.slice(0,+b.dataset.c))};
+$('back').onclick=up;$('q').oninput=draw;$('manage').onclick=()=>openAdmin(null);
+
+/* Yönetim */
+const F=[0,1,2,3,4,5].map(i=>$('f'+i));
+function openAdmin(i){editing=i;admin=true;if(i)[...i.p,i.sap].forEach((x,k)=>F[k].value=x);
+  $('fh').textContent=i?'Bilgileri değiştir':'Tek ürün ekle';$('del').hidden=$('cancel').hidden=!i;$('del').textContent='Bu ürünü sil';$('fm').textContent='';
+  [0,1,2].forEach(k=>$('l'+k).innerHTML=[...new Set([...(k?[]:CATS),...items.map(x=>x.p[k])])].map(x=>`<option value="${esc(x)}">`).join(''));draw();scrollTo(0,0)}
+$('cancel').onclick=up;
+const mkey=p=>p.slice(0,3).map(low).join('|');
+const docId=p=>{const k=mkey(p);let a=5381,b=52711;for(const c of k){const n=c.codePointAt(0);a=(a*33^n)>>>0;b=(b*31^n)>>>0}return'm-'+a.toString(36)+'-'+b.toString(36)};
+const why=e=>e?.code==='quota_exceeded'?'Depo dolu, yeni ürün eklenemiyor.':e?.code==='invalid_argument'?'Kaydedilemedi. Ürünleri yalnızca uygulamanın sahibi ve düzenleyicileri değiştirebilir.':'Kaydedilemedi. Bağlantını kontrol edip tekrar dene.';
+/* changes: {p,sap} ekler ya da günceller, {p,sap:null} siler */
+async function write(changes,tick){
+  if(!db||!ready)throw{code:'unavailable'};
+  const by=new Map();
+  for(const c of changes){const id=docId(c.p);if(!by.has(id)){const o=docs.get(id);by.set(id,o?{cat:o.cat,brand:o.brand,model:o.model,variants:o.variants.map(x=>({...x}))}:{cat:c.p[0],brand:c.p[1],model:c.p[2],variants:[]})}
+    const d=by.get(id),k=d.variants.findIndex(x=>low(x.s)===low(c.p[3])&&low(x.c)===low(c.p[4]));
+    if(c.sap===null){if(k>=0)d.variants.splice(k,1)}else if(k>=0)d.variants[k].sap=c.sap;else d.variants.push({s:c.p[3],c:c.p[4],sap:c.sap})}
+  let n=0;for(const[id,d]of by){const r=db.doc('models/'+id),f=()=>d.variants.length||base.has(id)?r.set(d):r.delete();
+    try{await f()}catch(e){if(e?.code!=='unavailable'&&e?.code!=='resource_exhausted')throw e;await new Promise(z=>setTimeout(z,1500+Math.random()*1000));await f()}
+    tick?.(++n,by.size)}
+}
+const bad=s=>/\d[.,]?\d*e\+?\d+/i.test(s)?'Excel kodu kısaltmış, hücreyi Metin yapıp tekrar kopyala':!/^[A-Za-z0-9._\-\/]+$/.test(s)?'SAP kodu geçersiz':'';
+$('form').onsubmit=async e=>{e.preventDefault();if(busy)return;
+  const x=F.map(f=>f.value.replace(/\s+/g,' ').trim()),m=$('fm');
+  if([0,1,2,4,5].some(k=>!x[k])){m.textContent='Hafıza dışındaki tüm kutuları doldur.';return}
+  if(bad(x[5])){m.textContent=bad(x[5])+'.';return}
+  const p=x.slice(0,5),same=(a,b)=>a.every((v,k)=>low(v)===low(b[k]));
+  const dup=items.find(i=>i.sap===x[5]&&!same(i.p,p)&&!(editing&&same(i.p,editing.p)));
+  if(dup){m.textContent='Bu SAP kodu zaten şu üründe: '+label(dup.p);return}
+  busy=true;$('save').disabled=true;m.textContent='Kaydediliyor…';
+  try{const ch=[{p,sap:x[5]}];if(editing&&!same(editing.p,p))ch.push({p:editing.p,sap:null});
+    await write(ch);if(editing){editing=null;[...F].forEach(f=>f.value='');go(p)}else{F[4].value=F[5].value='';m.textContent='Kaydedildi: '+label(p);F[4].focus()}}
+  catch(er){m.textContent=why(er)}busy=false;$('save').disabled=false};
+$('del').onclick=async()=>{if(busy||!editing)return;if($('del').textContent!=='Silmeyi onayla'){$('del').textContent='Silmeyi onayla';return}
+  busy=true;try{await write([{p:editing.p,sap:null}]);editing=null;F.forEach(f=>f.value='');go([])}catch(er){$('fm').textContent=why(er)}busy=false};
+let parsed=[];
+function parse(){const t=$('bulk').value,ok=new Map(),er=[],codes=new Map();
+  t.split(/\r?\n/).forEach((l,n)=>{if(!l.trim())return;const c=l.split(l.includes('\t')?'\t':l.includes(';')?';':',').map(s=>s.replace(/^"|"$/g,'').replace(/\s+/g,' ').trim());
+    if(!ok.size&&!er.length&&/sap|kod/i.test(c[5]||''))return;
+    const e=c.length<6?'6 sütun olmalı':[0,1,2,4,5].some(k=>!c[k])?'boş sütun var':bad(c[5]);
+    if(e){er.push(`${n+1}. satır: ${e}`);return}
+    const k=c.slice(0,5).map(low).join('|');if(codes.has(c[5])&&codes.get(c[5])!==k){er.push(`${n+1}. satır: ${c[5]} kodu başka bir satırda da var`);return}
+    codes.set(c[5],k);ok.set(k,{p:c.slice(0,5),sap:c[5]})});
+  parsed=[...ok.values()];$('imp').disabled=!parsed.length||busy;$('imp').textContent=parsed.length?parsed.length+' ürünü ekle':'Ekle';
+  $('bm').textContent=er.length?`${er.length} satır eklenmeyecek:\n${er.slice(0,5).join('\n')}${er.length>5?'\n…':''}`:''}
+$('bulk').oninput=parse;
+$('imp').onclick=async()=>{if(busy||!parsed.length)return;busy=true;$('imp').disabled=true;const n=parsed.length;
+  try{await write(parsed,(a,b)=>$('bm').textContent=`Kaydediliyor: ${a} / ${b} model`);$('bulk').value='';parse();$('bm').textContent=n+' ürün kaydedildi.'}catch(e){$('bm').textContent=why(e)+' Listeyi silmeden tekrar deneyebilirsin.'}
+  busy=false;$('imp').disabled=!parsed.length};
+
+/* Veri */
+function take(snap){docs=new Map();base=new Set();
+  for(const s of snap.docs){const d=s.data();if(d?.base&&Array.isArray(d.models))for(const m of d.models){const id=docId([m.cat,m.brand,m.model]);base.add(id);docs.set(id,m)}}
+  for(const s of snap.docs){const d=s.data();if(d&&Array.isArray(d.variants))docs.set(s.id,d)}
+  const live=[...docs.values()].flatMap(d=>d.variants.map(x=>({p:[d.cat,d.brand,d.model,x.s||'',x.c||''].map(String),sap:String(x.sap)})));
+  if(snap.metadata.fromCache&&!live.length)return;
+  if(!snap.metadata.fromCache)ready=true;
+  items=live.length?live:embed();mode=live.length?(ready?'live':'stale'):'embed';alone=false;
+  if(!admin)draw()}
+const fail=()=>{if(mode==='live')mode='stale';alone=true;ready=false;if(!admin)draw()};
+items=embed();
+draw();
+(async()=>{if(!window.claude?.use){fail();return}
+  claude.use('user').then(async u=>{if(u&&await u.canEdit()===false){canEdit=false;admin=false;draw()}}).catch(()=>{});
+  try{db=await claude.use('db')}catch{}
+  if(!db){fail();return}
+  db.collection('models').onSnapshot(take,fail)})();
+}
+</script>
+</body>
+</html>
