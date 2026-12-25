@@ -19,7 +19,7 @@ const ROLES=[
  ['kod',[/^sap/,/\bsap\b/,/malzeme (kodu|no|num)/,/^material( number| no)?$/,/urun (kodu|no)/,/stok (kodu|no)/,/^sku$/,/^malzeme$/,/^kod(u)?$/]],
  ['cat',[/kategori/,/mal grubu( tanimi| adi)?$/,/urun grubu( tanimi| adi)?$/,/^(grup|reyon|category|tur|tip)$/]],
  ['brand',[/^marka/,/^brand/,/uretici/]],
- ['s',[/hafiza/,/kapasite/,/depolama/,/^gb$/,/storage/,/^boyut/,/donanim/]],
+ ['s',[/^hafiza/,/kapasite/,/depolama/,/^gb$/,/storage/,/^boyut/,/donanim/]],
  ['c',[/renk/,/colou?r/]],
  ['model',[/^model( adi)?$/,/^model/]],
  ['desc',[/(malzeme|urun|stok) (tanimi|adi|aciklamasi|kisa metni|ismi)/,/kisa metin/,/aciklama/,/tanim/,/description/,/^urun$/,/^(ad|adi|isim)$/]]];
@@ -96,7 +96,7 @@ function context(items){
   for(const{p}of items){if(p[1]!=='Diğer'&&!ALIAS[fold(p[1])])brands.set(fold(p[1]),p[1]);cats.set(fold(p[0]),p[0]);if(p[4]&&!p[4].includes('/')&&p[4].length<30)colors.set(fold(p[4]),p[4]);models.set(fold(p[1])+'|'+fold(p[2]).replace(/[^a-z0-9+]/g,''),p[2])}
   const alt=m=>new RegExp('\\b('+[...m.keys()].filter(Boolean).sort((a,b)=>b.length-a.length).map(reEsc).join('|')+')(?![a-z0-9])','g');
   return{brands,colors,models,cats,bre:alt(brands),cre:alt(colors)}}
-const catName=(v,ctx)=>{const f=fold(clean(v));if(!f)return'';return ctx.cats.get(f)||(CATMAP.find(x=>x[1].test(f))||[])[0]||title(clean(v))};
+const catName=(v,ctx)=>{const f=fold(clean(v));if(!f)return'';return ctx.cats.get(f)||(CATRE.find(x=>fold(x[0])===f)||[])[0]||(f==='diger'?'Diğer':'')||(CATMAP.find(x=>x[1].test(f))||[])[0]||title(clean(v))};
 const DEV=/\b(iphone (?:air|duo|se|x[rs]?|\d{1,2} ?e?)(?: (?:pro max|pro|plus|mini|max))?|(?:galaxy )?(?:s|a|m)\d{2} ?(?:ultra|plus|fe|\+)?(?= |$)|galaxy (?:z )?(?:fold|flip) ?\d(?: ultra| fe)?|(?:z )?(?:fold|flip) ?\d(?: ultra| fe)?|ipad(?: (?:pro|air|mini|a16|m\d))*(?: \d{1,2}(?:\.\d)?(?: inch| inc)?)?|galaxy tab (?:s|a)\d{1,2}(?: (?:fe|ultra|plus|lite))?|airpods(?: (?:pro|max))?(?: \d)?|macbook(?: (?:pro|air|neo))?(?: \d{2})?|(?:apple |galaxy )?watch(?: (?:ultra|series|se))?(?: \d{1,2})?|redmi(?: note)? \d{1,2}(?: pro)?\+?|(?:huawei )?pura \d{2}\w*(?: pro)?)(?![a-z0-9])/;
 const devName=f=>{let d=clean(f).replace(/^apple /,'').replace(/ inc[h]?$/,'');if(/^(s|a|m)\d/.test(d))d='galaxy '+d;d=d.replace(/(\d) ?e$/,'$1e').replace(/^(z )?(fold|flip)/,'galaxy $2').replace('galaxy z ','galaxy ');return d.split(' ').map(w=>/^\d+e$/.test(w)?w:word(w)).join(' ')};
 const COMPOUND=/\b([a-z]+) (siyahi|mavisi|yesili|grisi|moru|pembesi|beyazi|beji|sarisi|kahvesi|turuncusu|gumusu|altini|kirmizisi|rengi)(?![a-z0-9])/g;
@@ -150,9 +150,9 @@ function build(rows,head,map,items){
     if(!name){bad.push({row:n,why:'ürün adı boş',name:sap});return}
     const hint={cat:catName(get(r,'cat'),ctx),brand:'',s:normS(get(r,'s')),c:clean(get(r,'c'))};const b=clean(get(r,'brand'));hint.brand=b?ctx.brands.get(fold(b))||title(b):'';hint.c=hint.c?ctx.colors.get(fold(hint.c))||title(hint.c):'';
     const mod=clean(get(r,'model')),full=!!mod&&(map.s!==undefined||map.c!==undefined);let x;
-    if(full){const g=split([b,mod].join(' '),ctx,hint);x={...g,model:ctx.models.get(fold(g.brand)+'|'+fold(mod).replace(/[^a-z0-9+]/g,''))||g.model}}
+    if(full){const g=split([b,mod].join(' '),ctx,hint);const br=hint.brand||g.brand;x={cat:hint.cat||g.cat,brand:br,model:ctx.models.get(fold(br)+'|'+fold(mod).replace(/[^a-z0-9+]/g,''))||title(mod),s:hint.s||(map.s===undefined?g.s:''),c:hint.c||(map.c===undefined?g.c:'')}}
     else x=split(name,ctx,hint);
-    const it={p:[x.cat,x.brand,x.model,x.s,x.c],sap,row:n,full,name};if(!full)it.d=name;
+    const it={p:[x.cat,x.brand,x.model,x.s,x.c],sap,row:n,full,name};if(!full||(map.desc!==undefined&&name))it.d=name;
     const o=seen.get(sap);if(o){if(key(o.p)!==key(it.p))bad.push({row:n,why:`${sap} kodu ${o.row}. satırda başka bir üründe`,name});return}
     seen.set(sap,it);list.push(it)});
   return{list,bad}}
