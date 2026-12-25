@@ -155,14 +155,39 @@ const SALT='9AWjDjsg3hFu2l2Rv0wTxA==',ROUNDS=600000,KONTROL='OcGqBsMi0XW+zMD1Qbd
 const ESKI='/YFtIRz6IQRdIu/E4fFgJ3NSab1lpMmpytwjqfkzGcXdRFYOBv0lRVhUXxUfRr6LiLm3+ad+lcIdzsoRAOytoEszUN2HFb/l';
 const API='https://api.github.com/repos/Anldg/panora-raf/contents/sap-liste.json';
 const when=d=>new Date(d).toLocaleString('tr-TR',{day:'numeric',month:'long',year:'numeric',hour:'2-digit',minute:'2-digit'});
-const ORDER=['telefon','tablet','bilgisayar','akıllı saat','kulaklık','aksesuar'];
-const STEP={'akıllı saat':'Hangi boyut?','bilgisayar':'Hangi donanım?','aksesuar':'Hangi seçenek?'};
+const ORDER=['telefon','tablet','bilgisayar','akıllı saat','kulaklık','televizyon','hoparlör ve ses','oyun','kılıf ve koruma','şarj ve kablo','aksesuar','saat kordonu','tablet kalemi ve klavye','çanta','bilgisayar donanımı','monitör','projeksiyon','yazıcı','kamera ve drone','süpürge ve temizlik','ütü','kişisel bakım','mutfak','beyaz eşya','iklimlendirme','akıllı ev','scooter ve bisiklet','hizmet ve yazılım','diğer'];
+/* Kategoriye göre soru: [model, seçenek, renk]. Kılıflarda model yerine uyumlu cihaz durur. */
+const ASK={'akıllı saat':['','Hangi boyut?',''],'bilgisayar':['','Hangi donanım?',''],'televizyon':['','Kaç inç?',''],'kılıf ve koruma':['Hangi cihaz için?','','Hangi ürün?']};
 const HEX=[['kozmik turuncu','#e8702a'],['siyah titanyum','#2c2b2a'],['natürel titanyum','#b8b0a4'],['abis','#2b3a5c'],['burgonya','#6e1f2e'],['ada çayı','#a5b495'],['gece siyah','#1d1f26'],['gece rengi','#232a36'],['yıldız rengi','#efe5d6'],['uzay siyah','#1f1f22'],['uçuk altın','#efe0c4'],['açık pembe','#f5cdd6'],['nane','#b5dccb'],['jet siyah','#17171a'],['uzay gri','#5b5c61'],['gece yarısı','#232a36'],['gece mavisi','#26324d'],['yıldız ışığı','#efe5d6'],['sis mavisi','#9db4cf'],['gök mavisi','#c3d6e6'],['buz mavisi','#cfe0ee'],['deniz mavisi','#74a9ad'],['koyu mavi','#2b3a5c'],['laciverttaşı','#5468c4'],['lacivert','#24304f'],['adaçayı','#a5b495'],['lavanta','#cfc0e0'],['buzul','#c9dfe8'],['bordo','#6e1f2e'],['grafit','#47484c'],['turkuaz','#3db5b5'],['turuncu','#ef7d2d'],['kırmızı','#cc2430'],['kahve','#6f4a36'],['altın','#e3c69a'],['gold','#e3c69a'],['bej','#e2d4bd'],['krem','#f1e8d8'],['gümüş','#d9dadd'],['siyah','#222225'],['black','#222225'],['beyaz','#f7f6f3'],['white','#f7f6f3'],['pembe','#f0b3c4'],['yeşil','#7f9f84'],['sarı','#f2dc7d'],['mor','#a898c8'],['mavi','#7fa3cb'],['gri','#8d8f94']];
 const hex=c=>(HEX.find(h=>low(c).includes(h[0]))||[0,'#b9aaa6'])[1];
 
+/* Diğer kategorilerin simgeleri */
+const D='#2a2526',N='#1d2233',RD='#c92a16',YL='#ffd23f',box=(x,y,w,h,r,f,o='')=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${o}/>`,cir=(x,y,r,f,o='')=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${f}" ${o}/>`,pth=(d,f,o='')=>`<path d="${d}" fill="${f}" ${o}/>`;
+const ICON=[
+ [/televizyon|monitör/,(c,o)=>box(28,26,144,92,7,c,o)+box(34,32,132,78,3,N)+pth('M34 100 86 58l80 44v8H34z',RD)+pth('M34 110v-8l58-14 74 16v6z',YL)+pth('M70 118h60l6 14H64z',c,o)],
+ [/projeksiyon/,(c,o)=>pth('M124 74 190 40v84l-66-22z','#ffd23f88')+box(30,58,100,56,14,c,o)+cir(108,86,19,N)+cir(108,86,10,'#8fa8d8')+box(44,72,34,6,3,'#0003')+box(44,84,34,6,3,'#0003')+box(44,114,12,8,2,D)+box(104,114,12,8,2,D)],
+ [/hoparlör/,(c,o)=>box(62,10,76,140,16,c,o)+cir(100,46,18,D)+cir(100,46,7,'#8b8f96')+cir(100,104,29,D)+cir(100,104,13,'#8b8f96')],
+ [/oyun/,(c,o)=>pth('M62 48h76c22 0 34 26 36 58 1 22-20 24-30 8l-10-16H66l-10 16c-10 16-31 14-30-8 2-32 14-58 36-58z',c,o)+pth('M66 62h10v10h10v10H76v10H66V82H56V72h10z',D)+cir(132,66,6,RD)+cir(144,78,6,YL)+cir(120,78,6,'#5468c4')+cir(132,90,6,'#3db5b5')],
+ [/kılıf/,(c,o)=>box(60,6,80,148,18,c,o)+box(68,14,64,132,12,'#0002')+box(74,18,40,38,11,'#fff',o)+cir(86,30,7,D)+cir(102,30,7,D)+cir(86,46,7,D)],
+ [/kordon/,(c,o)=>box(84,6,32,148,12,c,o)+box(76,58,48,44,12,'#d9dadd',o)+cir(100,24,3,'#0005')+cir(100,36,3,'#0005')+cir(100,124,3,'#0005')+cir(100,136,3,'#0005')],
+ [/kalemi/,(c,o)=>`<g transform="rotate(38 100 80)">`+box(90,4,20,122,8,c,o)+pth('M90 124h20l-10 26z',D)+box(90,22,20,6,0,'#0003')+'</g>'],
+ [/çanta/,(c,o)=>pth('M76 44V32a14 14 0 0 1 14-14h20a14 14 0 0 1 14 14v12','none','stroke="#2a2526" stroke-width="7"')+box(38,42,124,96,16,c,o)+box(38,82,124,8,0,'#0003')+box(90,76,20,20,5,YL,o)],
+ [/donanım/,(c,o)=>box(20,82,112,50,9,c,o)+[0,1,2].map(r=>[0,1,2,3,4,5].map(x=>box(28+x*17,89+r*13,12,9,2,'#0004')).join('')).join('')+box(144,72,38,62,19,c,o)+box(160,82,6,16,3,D)+pth('M163 72V50c0-16-24-16-24-32','none','stroke="#8b8f96" stroke-width="4"')],
+ [/yazıcı/,(c,o)=>box(64,18,72,44,3,'#fff',o)+box(34,56,132,58,12,c,o)+box(58,92,84,46,3,'#fff',o)+box(68,104,64,5,2,'#0003')+box(68,116,44,5,2,'#0003')+cir(148,72,5,RD)],
+ [/kamera/,(c,o)=>pth('M74 40l8-14h36l8 14z',c,o)+box(30,38,140,88,14,c,o)+cir(100,82,34,D)+cir(100,82,22,N)+cir(92,74,7,'#8fa8d8')+cir(150,56,6,YL)],
+ [/süpürge/,(c,o)=>pth('M118 20 84 118','none','stroke="#8b8f96" stroke-width="8" stroke-linecap="round"')+box(98,14,46,44,14,c,o)+cir(121,36,11,D)+pth('M50 118h66a8 8 0 0 1 8 8v12H42v-12a8 8 0 0 1 8-8z',c,o)+box(42,136,82,7,3,RD)],
+ [/ütü/,(c,o)=>pth('M28 118c4-40 34-56 82-56h38l24 56z',c,o)+pth('M78 62c0-30 74-34 76 0','none','stroke="#2a2526" stroke-width="12" stroke-linecap="round"')+box(26,118,148,11,4,'#8b8f96')],
+ [/kişisel/,(c,o)=>pth('M96 88h26l10 58a6 6 0 0 1-6 7h-14a6 6 0 0 1-6-5z',c,o)+pth('M52 34h78a32 32 0 0 1 0 64H52z',c,o)+box(38,38,16,56,4,D)+cir(130,66,15,'#0003')+cir(130,66,6,D)],
+ [/mutfak/,(c,o)=>pth('M126 66h16a20 20 0 0 1 0 40h-18','none','stroke="#2a2526" stroke-width="8"')+pth('M46 54h84v50a28 28 0 0 1-28 28H74a28 28 0 0 1-28-28z',c,o)+pth('M68 40c-8-10 8-14 0-26M88 40c-8-10 8-14 0-26M108 40c-8-10 8-14 0-26','none','stroke="#a08f8a" stroke-width="5" stroke-linecap="round"')+box(36,136,104,8,4,RD)],
+ [/beyaz eşya/,(c,o)=>box(48,8,104,144,10,'#f7f6f3',o)+box(48,8,104,30,10,'#e4e3df',o)+cir(68,23,6,D)+box(108,17,32,12,3,N)+cir(100,94,38,'#8b8f96',o)+cir(100,94,28,N)+pth('M74 100c14-10 34 10 52-2a28 28 0 0 1-52 2z','#9db4cf')],
+ [/iklim/,(c,o)=>box(26,32,148,52,14,'#f7f6f3',o)+box(38,68,124,7,3,D)+cir(156,46,4,RD)+pth('M62 96c-10 12 10 18 0 32M100 96c-10 12 10 18 0 38M138 96c-10 12 10 18 0 32','none','stroke="#7fa3cb" stroke-width="7" stroke-linecap="round"')],
+ [/akıllı ev/,(c,o)=>pth('M76 104h48v16a10 10 0 0 1-10 10H86a10 10 0 0 1-10-10z','#8b8f96',o)+pth('M100 12a44 44 0 0 1 26 80c-4 4-4 8-4 14H78c0-6 0-10-4-14a44 44 0 0 1 26-80z',YL,o)+pth('M88 104V76l12 8 12-8v28','none','stroke="#c92a16" stroke-width="5"')],
+ [/scooter/,(c,o)=>pth('M122 22h24M134 22l14 92H62','none',`stroke="${D}" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"`)+pth('M122 22h24M134 22l14 92H62','none',`stroke="${c}" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"`)+cir(52,124,18,D)+cir(52,124,7,'#d9dadd')+cir(150,124,18,D)+cir(150,124,7,'#d9dadd')],
+ [/hizmet/,(c,o)=>pth('M100 10 156 30v44c0 38-24 62-56 78-32-16-56-40-56-78V30z',c,o)+pth('M72 80l20 20 38-42','none','stroke="#c92a16" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"')],
+ [/^diğer/,(c,o)=>pth('M36 54 100 26l64 28v66l-64 30-64-30z',c,o)+pth('M36 54l64 28 64-28M100 82v68','none','stroke="#0005" stroke-width="3"')+pth('M66 41l64 28v24l-14-6','none','stroke="#c92a16" stroke-width="6"')]];
 const art=(cat,c)=>{const k=low(cat),o='stroke="#0004" stroke-width="1.5"',s='fill="#0002"',
  cam=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="#17171c" stroke="#fff6"/><circle cx="${x-r*.3}" cy="${y-r*.3}" r="${r*.25}" fill="#8fa8d8"/>`;
- const g=k.includes('telefon')?`<rect x="65" y="6" width="70" height="146" rx="14" fill="${c}" ${o}/><path d="M113 6h8a14 14 0 0 1 14 14v118a14 14 0 0 1-14 14h-8z" ${s}/><rect x="70" y="12" width="60" height="38" rx="11" fill="#fff3" ${o}/>${cam(83,23,7.5)}${cam(83,40,7.5)}${cam(103,31,7.5)}<circle cx="121" cy="22" r="3" fill="#fff8d8"/>`
+ const own=ICON.find(([r])=>r.test(k)),g=own?own[1](c,o):k.includes('telefon')?`<rect x="65" y="6" width="70" height="146" rx="14" fill="${c}" ${o}/><path d="M113 6h8a14 14 0 0 1 14 14v118a14 14 0 0 1-14 14h-8z" ${s}/><rect x="70" y="12" width="60" height="38" rx="11" fill="#fff3" ${o}/>${cam(83,23,7.5)}${cam(83,40,7.5)}${cam(103,31,7.5)}<circle cx="121" cy="22" r="3" fill="#fff8d8"/>`
  :k.includes('tablet')?`<rect x="42" y="8" width="116" height="144" rx="12" fill="${c}" ${o}/><rect x="50" y="16" width="100" height="128" rx="5" fill="#1d2233"/><path d="M50 118 98 60l52 44v35a5 5 0 0 1-5 5H55a5 5 0 0 1-5-5z" fill="#c92a16"/><path d="M50 144V126l42-26 58 30v14z" fill="#ffd23f"/>`
  :/bilgisayar|laptop|pc/.test(k)?`<rect x="38" y="24" width="124" height="88" rx="8" fill="${c}" ${o}/><rect x="44" y="30" width="112" height="76" rx="3" fill="#1d2233"/><path d="M44 90 90 52l66 40v14H44z" fill="#c92a16"/><path d="M44 106V98l50-16 62 18v6z" fill="#ffd23f"/><path d="M20 112h160l-6 12a6 6 0 0 1-5 3H31a6 6 0 0 1-5-3z" fill="${c}" ${o}/><path d="M84 112h32l-3 5H87z" fill="#0003"/>`
  :k.includes('saat')?`<path d="M78 48 82 6h36l4 42zM78 112l4 42h36l4-42z" fill="${c}" ${o}/><rect x="64" y="42" width="72" height="76" rx="21" fill="${c}" ${o}/><rect x="70" y="48" width="60" height="64" rx="16" fill="#17171c"/><circle cx="100" cy="80" r="21" fill="none" stroke="#c92a16" stroke-width="6" stroke-dasharray="100 32" stroke-linecap="round"/><circle cx="100" cy="80" r="12" fill="none" stroke="#ffd23f" stroke-width="6" stroke-dasharray="52 24" stroke-linecap="round"/><rect x="136" y="66" width="6" height="16" rx="3" fill="${c}" ${o}/>`
@@ -177,8 +202,10 @@ const under=p=>items.filter(i=>p.every((v,k)=>low(i.p[k])===low(v)));
 const opts=p=>{const m=new Map();for(const i of under(p)){const v=i.p[p.length],k=low(v);m.has(k)?m.get(k).n++:m.set(k,{v,n:1})}return[...m.values()]};
 const size=s=>{const a=[...s.replace(/\(.*\)/,'').matchAll(/(\d+(?:[.,]\d+)?)\s*(tb)?/gi)].map(m=>parseFloat(m[1].replace(',','.'))*(m[2]?1024:1));return a.length?a.at(-1)*1e4+a[0]:0};
 const sortOpts=(o,d)=>o.sort((a,b)=>d===0?((ORDER.indexOf(low(a.v))+1||99)-(ORDER.indexOf(low(b.v))+1||99)||cmp(a.v,b.v)):d===2?cmp(b.v,a.v):d===3?size(a.v)-size(b.v)||cmp(a.v,b.v):cmp(a.v,b.v));
-const skip=()=>{while(path.length===3||path.length===4){const o=opts(path);if(o.length===1&&!o[0].v)path=[...path,''];else break}};
-const back=n=>{while(n>2&&path[n]==='')n--;return path.slice(0,n)};
+/* Televizyonda inç modele bağlı olduğu için ayrıca sorulmaz */
+const isTv=()=>low(path[0]||'')==='televizyon';
+const skip=()=>{while(path.length===3||path.length===4){const o=opts(path);if(o.length===1&&(!o[0].v||isTv()))path=[...path,o[0].v];else break}};
+const back=n=>{while(n>2&&(path[n]===''||(n===3&&isTv())))n--;return path.slice(0,n)};
 const label=p=>p.slice(1).filter(Boolean).join(' · ');
 
 function go(p,push=true){path=p;skip();admin=false;$('q').value='';draw();scrollTo(0,0);
@@ -193,7 +220,7 @@ const rows=l=>`<div class="list">${l.map(i=>`<button type="button" data-sap="${i
 
 const hits=q=>{const w=low(q).split(' ');return items.filter(i=>{const t=low(i.p.join(' ')+' '+i.sap+' '+(i.d||''))+' '+low(i.p.join('')).replace(/ /g,'');return w.every(x=>t.includes(x))})};
 function draw(){
-  const v=$('view'),q=low($('q').value),d=path.length;
+  const v=$('view'),q=low($('q').value),d=path.length,ask=ASK[low(path[0]||'')]||[];
   $('admin').hidden=!admin||!KEY;$('lock').hidden=!admin||!!KEY;v.hidden=admin;$('q').hidden=admin;$('crumbs').hidden=admin||!!q;
   $('back').hidden=!admin&&!d&&!q;$('brand').hidden=!$('back').hidden;
   $('manage').hidden=admin||d>0||!!q;
@@ -201,7 +228,7 @@ function draw(){
   $('note').hidden=!note;$('note').firstChild.textContent=note;
   $('crumbs').innerHTML=path.map((x,i)=>x?`<button type="button" data-c="${i}" aria-label="${esc(x)}, değiştir">${esc(x)}</button>`:'').join('');
   if(admin){$('title').textContent='Excel yükle';return}
-  $('title').textContent=q?'Arama':d===5?'SAP kodu':['Hangi ürün?','Hangi marka?','Hangi model?',STEP[low(path[0]||'')]||'Kaç GB?','Hangi renk?'][d];
+  $('title').textContent=q?'Arama':d===5?'SAP kodu':['Hangi ürün?','Hangi marka?',ask[0]||'Hangi model?',ask[1]||'Kaç GB?',ask[2]||'Hangi renk?'][d];
   if(q){const f=hits(q);
     v.innerHTML=f.length?`<p class="soft" style="margin-bottom:10px">${f.length} sonuç${f.length>60?', ilk 60 gösteriliyor':''}</p>`+rows(f.slice(0,60)):'<div class="empty"><h2>Sonuç yok</h2><p>Daha kısa yaz ya da SAP kodunun bir bölümünü dene.</p></div>';return}
   if(d===5){const l=under(path),i=l[0];if(!i){go(path.slice(0,2));return}
@@ -266,7 +293,7 @@ function openAdmin(){admin=true;reset();draw();scrollTo(0,0);if(!KEY)$('pw').foc
 async function pickFile(f){if(!f||busy)return;reset();$('xn').textContent=f.name;$('xm').textContent='Okunuyor…';busy=true;
   try{sheets=(await SapExcel.read(f)).filter(s=>s.rows.some(r=>r.some(c=>c!=='')));
     if(!sheets.length)$('xm').textContent='Dosyada dolu satır bulunamadı.';
-    else{const sc=sheets.map(s=>(SapExcel.guess(s.rows).map.kod!==undefined?1e6:0)+s.rows.length);
+    else{const sc=sheets.map(s=>SapExcel.guess(s.rows).score);
       $('sheet').innerHTML=sheets.map((s,i)=>`<option value="${i}">${esc(s.name)}</option>`).join('');$('sheet').value=sc.indexOf(Math.max(...sc));$('shl').hidden=sheets.length<2;$('xm').textContent='';pickSheet()}}
   catch(x){$('xm').textContent=/password|encrypt/i.test(x.message)?'Dosya parolalı. Excel\'de parolayı kaldırıp yeniden seç.':'Dosya okunamadı. Excel\'de xlsx olarak kaydedip yeniden dene.'}
   busy=false}
