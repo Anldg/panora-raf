@@ -141,7 +141,7 @@ li b{font-weight:600}li span{display:block;color:var(--soft)}
   </section>
 </div>
 
-<script src="sap-dosya/excel.js"></script>
+<script src="sap-dosya/excel.js?v=20261226a"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -266,6 +266,10 @@ async function use(f,k){items=await openFile(f,k);cur=f}
 async function moveToken(){const t=get('sap-token');if(!t)return;try{await dec(t)}catch{try{set('sap-token',await enc(await dec(t,await newKey(un(await dec(ESKI))))))}catch{}}}
 const newKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 /* Açılış: önce cihazdaki liste, sonra sitedeki daha yeniyse o. Eski sürümün şifreli kaydı bir kez çevrilir. */
+/* Tarayıcı eski sürümü saklamışsa yenisine geçer. Program her değiştiğinde SURUM ve excel.js?v= birlikte artar. */
+const SURUM='20261226a';
+async function fresh(){try{const r=await timed('sap.html?t='+Date.now(),{cache:'no-store'},8000);if(!r.ok)return true;const v=((await r.text()).match(/const SURUM='([^']+)'/)||[])[1];
+  if(!v||v===SURUM||sessionStorage.getItem('sap-surum')===v)return true;sessionStorage.setItem('sap-surum',v);location.replace('sap.html?v='+v);return false}catch{return true}}
 async function start(){let l=local();
   if(l?.box)try{const o=await openFile(l,await newKey(un(get('sap-anahtar'))));l={...pack(o.map(i=>i.d?[...i.p,i.sap,i.d]:[...i.p,i.sap]),l.date),only:l.only};keepLocal(l,l.only)}catch{l=null}
   set('sap-anahtar',null);
@@ -290,7 +294,7 @@ let sheets=[],gs=null,plan=null,badl=[],rem=new Set();
 const secs=(m,p,s)=>{$('mapper').hidden=!m;$('plan').hidden=!p;$('savebox').hidden=!s;$('remover').hidden=!!(m||p)};
 function reset(){rem.clear();$('rq').value='';$('rl').innerHTML='';$('rm').textContent='';sheets=[];gs=plan=null;badl=[];$('xf').value='';$('xn').textContent='Excel dosyasını seç';$('xm').textContent=$('sm').textContent=$('tm').textContent='';$('dropm').checked=false;secs(0,0,0);$('undo').hidden=!get('sap-onceki');tokState()}
 function openAdmin(){admin=true;reset();draw();scrollTo(0,0);if(!KEY)$('pw').focus()}
-async function pickFile(f){if(!f||busy)return;reset();$('xn').textContent=f.name;$('xm').textContent='Okunuyor…';busy=true;
+async function pickFile(f){if(!f||busy)return;reset();$('xn').textContent=f.name;$('xm').textContent='Okunuyor…';busy=true;if(!await fresh()){busy=false;return}
   try{sheets=(await SapExcel.read(f)).filter(s=>s.rows.some(r=>r.some(c=>c!=='')));
     if(!sheets.length)$('xm').textContent='Dosyada dolu satır bulunamadı.';
     else{const sc=sheets.map(s=>SapExcel.guess(s.rows).score);
@@ -358,7 +362,7 @@ $('pub').onclick=async()=>{if(busy||!plan)return;const t=await token(),m=$('sm')
   catch(x){m.textContent=x.status===401?'Anahtarın süresi dolmuş ya da silinmiş. Yeni anahtar gir.':x.status===403||x.status===404?'Anahtarın yazma izni yok. Contents izni "Read and write" olmalı.':x.status===409||x.status===422?'Liste aynı anda değişti. Tekrar dene.':'Gönderilemedi. İnternetini kontrol edip tekrar dene.'}
   finally{busy=false;$('pub').disabled=$('loc').disabled=false}};
 
-start();
+start();if(location.protocol!=='file:')fresh();
 }
 </script>
 </body>

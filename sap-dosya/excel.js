@@ -8,7 +8,7 @@ const key=p=>p.map(x=>fold(clean(x))).join('|');
 const reEsc=s=>s.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
 
 function read(file){return new Promise(async(ok,no)=>{let w;try{
-  const buf=await file.arrayBuffer();w=new Worker('sap-dosya/okuyucu.js');
+  const buf=await file.arrayBuffer();w=new Worker('sap-dosya/okuyucu.js?v=1');
   const t=setTimeout(()=>{w.terminate();no(new Error('zaman'))},60000);
   w.onmessage=e=>{clearTimeout(t);w.terminate();e.data.error?no(new Error(e.data.error)):ok(e.data.sheets)};
   w.onerror=()=>{clearTimeout(t);w.terminate();no(new Error('okuyucu'))};
@@ -47,12 +47,34 @@ const COLORS={siyah:'Siyah',beyaz:'Beyaz',mavi:'Mavi',yesil:'Yeşil',kirmizi:'K�
 const DEVICE=new Set(['Telefon','Tablet','Bilgisayar','Akıllı saat','Kulaklık','Hoparlör ve ses']);
 /* İlk uyan kural geçerlidir, sıra önemlidir */
 const CATRE=[
+ ['Çanta',/notebook sleeve|eco( \w+)? sleeve/],
+ ['Saat kordonu',/^(?=.*watch).*silikon kordon/],
+ ['Monitör',/\bvg\d{3}\w*|\bxg\d{2}\w*/],
+ ['Akıllı ev',/akilli ev sensor/],
+ ['Şarj ve kablo',/3in1 sarj stand/],
+ ['Hoparlör ve ses',/av alici sistemi/],
+ ['Aksesuar',/carlinkit/],
+ ['Bilgisayar donanımı',/powerline|usb bluetooth adaptor/],
  ['Hizmet ve yazılım',/siber servis|servis paketi|guvenligi .*paketi|garanti paketi|uzatilmis garanti|sigorta|kaspersky|microsoft 365|office 365|\boffice\b.*lisans|abonelik|antivirus|hediye karti/],
  /* Başka kategorinin sözcüğünü taşıyan, sık karışan ürünler */
  ['Aksesuar',/telefon (tutucu|tutacag|stand)|(arac|bisiklet|motosiklet|masa) .*tutucu/],
- ['Süpürge ve temizlik',/robot su?purge|^karcher\b/],
+ ['Çanta',/\bcanta(si)?\b/],
+ ['Bilgisayar',/^(?!.*(sogutucu|\bstand|kilif)).*(notebook$|laptop next|\brtx ?\d{4}|\brx ?\d{4}|geforce|\bryzen|intel (core|i\d)|\bcore (i\d|ultra)|\bi\d \d{4,5}[a-z]*\b|chip \d+ ?core cpu)/],
+ ['Monitör',/studio display/],
+ ['Bilgisayar donanımı',/^(?!.*(kamera|kordon)).*mercusys|\bdeco\b|\brouter|\bwi ?fi [67]\b.*(mbps|mesh)|usb hub|ethernet adapt|hizli sarj .*(hdmi|hub|rj45|kart yu)|hdmi .*hizli sarj|port adaptor hdmi|tv klavye|klavye .*mouse|bluetooth \d+ usb adaptor|sunum kumanda/],
+ ['Aksesuar',/capraz aski|bilek askisi|(laptop|notebook|tablet) standi|temizleme kalemi|ucu cogaltici|duvar aski|hava pompasi|selfie/],
+ ['Akıllı ev',/\bgovee\b|^(?!.*hoparlor).*gece lambasi|mama kab|mama kabi|nem olcer|sinek/],
+ ['Süpürge ve temizlik',/robot su?purge|^karcher\b|(dikey|sarjli|kablosuz) (dikey )?supurge|temizleme basligi|zemin temizle|spot cleaner/],
  ['Şarj ve kablo',/akim koru/],
  ['İklimlendirme',/hava (sogutucu|serinletici|nemlendirici|temizleyici)|air purifier/],
+ ['Kulaklık',/cocuk isitme|gurultu engelleme.*kulakli/],
+ ['Kamera ve drone',/bebek kamera/],
+ ['Oyun',/uzaktan kumandali .*araba|xbox .*sarj istasyonu/],
+ ['Ütü',/\butu buharli/],
+ ['İklimlendirme',/fanli/],
+ ['Tablet kalemi ve klavye',/tablet ?telefon kalemi|flip folio/],
+ ['Şarj ve kablo',/aircharger quattro|hdmi kablo|hdmi hdmi adaptor/],
+ ['Hoparlör ve ses',/ses alici|tasinabilir hoparlor/],
  ['Hoparlör ve ses',/^(?!.*(kulaklik|earspeaker)).*(\bhoparlor(u)?\b.*\btws\b|\btws\b.*\bhoparlor|stormbox|xsound)|\bdji mic\b/],
  ['Akıllı saat',/watch (se|series|ultra|hermes).*(gps|kasa)|(akilli |cocuk )+saat(i)?(?!.*(kordon|kilif|koruyucu))/],
  ['Çanta',/\bcanta(si)?\b|\bvaliz\b|\bcase logic\b/],
@@ -69,7 +91,7 @@ const CATRE=[
  ['Bilgisayar',/macbook|(?!.*(sogutucu|standi|adaptor))(notebook|laptop|dizustu)|\bimac\b|mac mini|mac studio|vivobook|zenbook|thinkpad|ideapad|chromebook|omnibook|matebook|masaustu (bilgisayar|pc)|gaming pc|mini pc|\baio\b|desktop|all in one (pc|bilgisayar)|oyuncu bilgisayari|excalibur/],
  ['Tablet',/\bipad\b|tablet|galaxy tab|matepad|redmi pad|honor pad|xiaomi pad|idea tab|nxtpaper|e ?kitap|\bkobo\b|megapad|\bpad [zxhm]?\d/],
  ['Telefon',/akilli telefon|cep telefonu|tuslu telefon|\bcep tel|masaustu telefon|dect telefon|kablosuz telefon|telsiz telefon|iphone (\d|air|duo|se)|galaxy (s|a|m|z|xcover)\s?(\d|flip|fold)|\b(fold|flip) ?\d.*(5g|gb)|redmi (note|\d|a\d)|\bpoco\b|\bpura \d{2}|\breno ?\d/],
- ['Akıllı saat',/akilli (saat|bileklik|yuzuk)|\bwatch ?\d*\b|smart ?band|\bband \d/],
+ ['Akıllı saat',/akilli (saat|bileklik|yuzuk)|\bwatch ?\d*\b|smart ?band|huawei band/],
  ['Kamera ve drone',/drone|kamera|fotograf|\bdji\b|gopro|gimbal|polaroid|instax|\blens\b|\bflas\b|\btripod/],
  ['Scooter ve bisiklet',/scooter|bisiklet|hoverboard/],
  ['Kişisel bakım',/\bsac\b|tiras|epila|dis (fircasi|arasi|bakim)|sonicare|\bipl\b|duzlestirici|masaj|airwrap|supersonic|sekillendir|\bcilt|\bagda|tansiyon|manikur|baskul|agiz dusu|bukle|\bmasa(si|li)\b.*(sac|mm)|\bmm\b.*masa|fircasi basli|clipper|\bfon\b|burun kil|sakal|(erkek|vucut) bakim|body groom|sleek curl|banyo tarti|vucut tarti/],
@@ -77,7 +99,7 @@ const CATRE=[
  ['Ütü',/\butu(su)?\b|buhar(li)? (kazan|duzelt)|kirisik|tuy toplayici|dikis makinesi/],
  ['İklimlendirme',/klima|vantilator|^(?!.*su isitici).*isitici|hava temizle|nemlendir|nem alma|\bbtu\b|\bsoba|kombi|radyator|termosifon|serinletici|konvektor|\bfan(i)?\b(?!li)/],
  ['Beyaz eşya',/buzdolabi|camasir|bulasik|kurutma makinesi|ankastre|derin dondurucu|davlumbaz|aspirator|\bfirin(i)?\b|\bocak\b|mikrodalga|sogutucu dolap|su sebili|\bdondurucu/],
- ['Mutfak',/buz makinesi|kopurtucu|su isitici|kahve|espresso|blender|air ?fryer|fritoz|\bcay|kettle|su isitici|tost|izgara|mikser|mutfak|kiyma|ekmek|dograyici|tencere|dondurma|nespresso|narenciye|meyve|pisirici|waffle|yogurt|baharat|\bogutucu|semaver|stand mikser|su aritma|rondo|yumurta|misir|\btava|\bsut\b|barista|pisirme|tartisi|\bcafe\b/],
+ ['Mutfak',/buz makinesi|kopurtucu|su isitici|kahve(?!rengi)|espresso|blender|air ?fryer|fritoz|\bcay|kettle|su isitici|tost|izgara|mikser|mutfak|kiyma|ekmek|dograyici|tencere|dondurma|nespresso|narenciye|meyve|pisirici|waffle|yogurt|baharat|\bogutucu|semaver|stand mikser|su aritma|rondo|yumurta|misir|\btava|\bsut\b|barista|pisirme|tartisi|\bcafe\b/],
  ['Televizyon',/\btv\b|televizyon|ambilight|ekran.*(uhd|4k|qled|oled)|webos|tv box|\bvidaa/],
  ['Bilgisayar donanımı',/mouse|deathadder|basilisk|coklayici|hyperx alloy|\bfare(si)?\b|bilek destegi|klavye|keyboard|webcam|\bhub\b|\bssd\b|harddisk|\bhdd\b|\bdisk\b|bellek|hafiza karti|micro ?sd|router|modem|access point|\bmesh\b|mbps|menzil|ethernet|\bswitch\b|ekran karti|anakart|islemci|sogutucu|\bddr\d|usb|dock|deco|sunum/],
  ['Akıllı ev',/ampul|\bgovee\b|led serit|sensor|kapi zili|akilli (ev|kilit|priz)|aydinlatma|\blamba|\bisik|kedi|kopek|\bpet/],
