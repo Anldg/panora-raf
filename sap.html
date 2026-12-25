@@ -112,6 +112,7 @@ li b{font-weight:600}li span{display:block;color:var(--soft)}
 #admin .chk{display:flex;align-items:center;gap:10px;min-height:44px;font-weight:400;font-size:16px}
 #admin .chk input{width:22px;height:22px;min-height:0;flex:none;accent-color:var(--act)}
 .acts{display:flex;flex-wrap:wrap;gap:10px}
+#rl [aria-pressed=true]{background:var(--tint)}#rl [aria-pressed=true] b{text-decoration:line-through}#rl button>small{color:var(--act);font-weight:600}
 .multi{display:grid;gap:10px;justify-items:center}
 </style>
 <div class="w" id="admin" hidden>
@@ -124,6 +125,9 @@ li b{font-weight:600}li span{display:block;color:var(--soft)}
     <div class="cols" id="cols"></div></section>
   <section id="plan" hidden><h2>Ne değişecek?</h2><div class="nums" id="nums"></div>
     <label class="chk" id="dropl"><input id="dropm" type="checkbox"><span id="dropt"></span></label><div id="lists"></div></section>
+  <section id="remover"><h2>Ürün çıkar</h2>
+    <label>Çıkarılacak ürünü ara<input id="rq" type="search" autocomplete="off" placeholder="Model, renk veya SAP kodu"></label>
+    <p class="msg" id="rm" role="status"></p><div id="rl"></div></section>
   <section id="savebox" hidden>
     <div class="acts"><button class="main" id="pub" type="button">Herkes için güncelle</button><button class="sec" id="loc" type="button">Sadece bu cihazda dene</button></div>
     <p class="soft">Herkes için güncellenen listeyi, bağlantıyı bilen herkes şifresiz görebilir.</p>
@@ -185,6 +189,7 @@ addEventListener('hashchange',()=>{const n=+(location.hash.match(/^#adim-(\d)$/)
 
 const rows=l=>`<div class="list">${l.map(i=>`<button type="button" data-sap="${items.indexOf(i)}"><span class="dot" style="background:${hex(i.p[4])}"></span><b>${esc(i.p[2])}<small>${esc([i.p[1],i.p[3],i.p[4]].filter(Boolean).join(' · '))}</small></b><small>${esc(i.sap)}</small></button>`).join('')}</div>`;
 
+const hits=q=>{const w=low(q).split(' ');return items.filter(i=>{const t=low(i.p.join(' ')+' '+i.sap+' '+(i.d||''))+' '+low(i.p.join('')).replace(/ /g,'');return w.every(x=>t.includes(x))})};
 function draw(){
   const v=$('view'),q=low($('q').value),d=path.length;
   $('admin').hidden=!admin||!KEY;$('lock').hidden=!admin||!!KEY;v.hidden=admin;$('q').hidden=admin;$('crumbs').hidden=admin||!!q;
@@ -195,7 +200,7 @@ function draw(){
   $('crumbs').innerHTML=path.map((x,i)=>x?`<button type="button" data-c="${i}" aria-label="${esc(x)}, değiştir">${esc(x)}</button>`:'').join('');
   if(admin){$('title').textContent='Excel yükle';return}
   $('title').textContent=q?'Arama':d===5?'SAP kodu':['Hangi ürün?','Hangi marka?','Hangi model?',STEP[low(path[0]||'')]||'Kaç GB?','Hangi renk?'][d];
-  if(q){const w=q.split(' '),f=items.filter(i=>{const t=low(i.p.join(' ')+' '+i.sap+' '+(i.d||''))+' '+low(i.p.join('')).replace(/ /g,'');return w.every(x=>t.includes(x))});
+  if(q){const f=hits(q);
     v.innerHTML=f.length?`<p class="soft" style="margin-bottom:10px">${f.length} sonuç${f.length>60?', ilk 60 gösteriliyor':''}</p>`+rows(f.slice(0,60)):'<div class="empty"><h2>Sonuç yok</h2><p>Daha kısa yaz ya da SAP kodunun bir bölümünü dene.</p></div>';return}
   if(d===5){const l=under(path),i=l[0];if(!i){go(path.slice(0,2));return}
     v.innerHTML=`<div class="res">${art(i.p[0],hex(i.p[4]))}<p><b>${esc(label(i.p))}</b></p>${l.length>1?`<span class="tag">Bu üründe ${l.length} kod var</span>`:''}${l.map((x,k)=>`<div class="multi">${l.length>1&&x.d?`<p class="soft">${esc(x.d)}</p>`:''}<p class="code">${esc(x.sap)}</p><button type="button" class="main" data-copy="${k}">Kodu kopyala</button></div>`).join('')}<button type="button" class="sec" id="fresh">Yeni ürün</button></div>`;
@@ -251,9 +256,9 @@ $('show').onchange=()=>$('pw').type=$('show').checked?'text':'password';
 
 /* Excel */
 const ROLE=[['kod','SAP kodu'],['desc','Ürün adı'],['cat','Kategori'],['brand','Marka'],['model','Model'],['s','Hafıza'],['c','Renk']];
-let sheets=[],gs=null,plan=null,badl=[];
-const secs=(m,p,s)=>{$('mapper').hidden=!m;$('plan').hidden=!p;$('savebox').hidden=!s};
-function reset(){sheets=[];gs=plan=null;badl=[];$('xf').value='';$('xn').textContent='Excel dosyasını seç';$('xm').textContent=$('sm').textContent=$('tm').textContent='';$('dropm').checked=false;secs(0,0,0);$('undo').hidden=!get('sap-onceki');tokState()}
+let sheets=[],gs=null,plan=null,badl=[],rem=new Set();
+const secs=(m,p,s)=>{$('mapper').hidden=!m;$('plan').hidden=!p;$('savebox').hidden=!s;$('remover').hidden=!!(m||p)};
+function reset(){rem.clear();$('rq').value='';$('rl').innerHTML='';$('rm').textContent='';sheets=[];gs=plan=null;badl=[];$('xf').value='';$('xn').textContent='Excel dosyasını seç';$('xm').textContent=$('sm').textContent=$('tm').textContent='';$('dropm').checked=false;secs(0,0,0);$('undo').hidden=!get('sap-onceki');tokState()}
 function openAdmin(){admin=true;reset();draw();scrollTo(0,0);if(!KEY)$('pw').focus()}
 async function pickFile(f){if(!f||busy)return;reset();$('xn').textContent=f.name;$('xm').textContent='Okunuyor…';busy=true;
   try{sheets=(await SapExcel.read(f)).filter(s=>s.rows.some(r=>r.some(c=>c!=='')));
@@ -289,8 +294,16 @@ $('xf').onchange=e=>pickFile(e.target.files[0]);
 for(const t of['dragover','dragleave','drop'])$('drop').addEventListener(t,e=>{e.preventDefault();$('drop').classList.toggle('over',t==='dragover');if(t==='drop')pickFile(e.dataTransfer.files[0])});
 $('sheet').onchange=pickSheet;$('dropm').onchange=review;
 $('cols').onchange=e=>{const k=e.target.dataset.r;if(e.target.value==='')delete gs.map[k];else gs.map[k]=+e.target.value;compute()};
-$('undo').onclick=async()=>{const f=asFile(get('sap-onceki'));if(!f||busy)return;reset();secs(0,0,1);
+$('undo').onclick=async()=>{const f=asFile(get('sap-onceki'));if(!f||busy)return;reset();secs(0,0,1);$('remover').hidden=true;
   try{const l=await openFile(f);plan={next:l};$('sm').textContent=`${when(f.date)} tarihli, ${l.length} ürünlük listeye dönülecek. Onaylamak için bir düğmeye bas.`}catch{$('sm').textContent='Önceki liste açılamadı.'}};
+
+/* Ürün çıkar */
+function remDraw(){const q=$('rq').value.trim(),sel=items.filter(i=>rem.has(i.sap)),f=q?hits(q).filter(i=>!rem.has(i.sap)):[];
+  $('rl').innerHTML=sel.length||f.length?`<div class="list">${[...sel,...f.slice(0,30)].map(i=>`<button type="button" data-rem="${esc(i.sap)}" aria-pressed="${rem.has(i.sap)}"><b>${esc(i.p[2])}<small>${esc([i.p[1],i.p[3],i.p[4],i.sap].filter(Boolean).join(' · '))}</small></b><small>${rem.has(i.sap)?'Geri al':'Çıkar'}</small></button>`).join('')}</div>`:'';
+  $('rm').textContent=[sel.length?sel.length+' ürün çıkarılacak. Kaydetmek için aşağıdaki düğmeye bas.':'',q&&!f.length?(sel.length?'Başka sonuç yok.':'Sonuç yok.'):f.length>30?f.length+' sonuç var, ilk 30 gösteriliyor.':''].filter(Boolean).join('\n');
+  plan=sel.length?{next:items.filter(i=>!rem.has(i.sap))}:null;$('savebox').hidden=!sel.length;$('sm').textContent=''}
+$('rq').oninput=remDraw;
+$('rl').onclick=e=>{const b=e.target.closest('[data-rem]');if(!b||busy)return;const s=b.dataset.rem;rem.has(s)?rem.delete(s):rem.add(s);remDraw();[...$('rl').querySelectorAll('[data-rem]')].find(x=>x.dataset.rem===s)?.focus({preventScroll:true})};
 
 /* Kaydet */
 const token=async()=>{const t=get('sap-token');if(!t)return'';try{return await dec(t)}catch{return''}};
@@ -309,7 +322,7 @@ $('pub').onclick=async()=>{if(busy||!plan)return;const t=await token(),m=$('sm')
   try{let sha;const g=await timed(API+'?ref=main',{headers:heads(t),cache:'no-store'});
     if(g.ok)sha=(await g.json()).sha;else if(g.status!==404)throw{status:g.status};
     if(sha&&sha!==await gitSha(cur.text)){const r=await timed(API+'?ref=main',{headers:{...heads(t),Accept:'application/vnd.github.raw+json'},cache:'no-store'}),f=r.ok?asFile(await r.text()):null;
-      if(f&&f.date>cur.date){await use(f);keepLocal(f,false);if(gs?.list)review();m.textContent='Liste bu arada başka bir cihazdan güncellenmiş. Farkları yeniledim, kontrol edip tekrar gönder.';return}}
+      if(f&&f.date>cur.date){await use(f);keepLocal(f,false);if(gs?.list)review();else if(rem.size)remDraw();m.textContent='Liste bu arada başka bir cihazdan güncellenmiş. Farkları yeniledim, kontrol edip tekrar gönder.';return}}
     const f=await makeFile(plan.next),r=await timed(API,{method:'PUT',headers:{...heads(t),'Content-Type':'application/json'},body:JSON.stringify({message:'SAP listesini güncelle',branch:'main',content:b64(new TextEncoder().encode(f.text)),...(sha?{sha}:{})})},60000);
     if(!r.ok)throw{status:r.status};await done(f,false)}
   catch(x){m.textContent=x.status===401?'Anahtarın süresi dolmuş ya da silinmiş. Yeni anahtar gir.':x.status===403||x.status===404?'Anahtarın yazma izni yok. Contents izni "Read and write" olmalı.':x.status===409||x.status===422?'Liste aynı anda değişti. Tekrar dene.':'Gönderilemedi. İnternetini kontrol edip tekrar dene.'}
