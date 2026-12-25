@@ -174,8 +174,9 @@ function build(rows,head,map,items){
     const mod=clean(get(r,'model')),full=!!mod&&(map.s!==undefined||map.c!==undefined);let x;
     if(full){const g=split([b,mod].join(' '),ctx,hint);const br=hint.brand||g.brand;x={cat:hint.cat||g.cat,brand:br,model:ctx.models.get(fold(br)+'|'+fold(mod).replace(/[^a-z0-9+]/g,''))||title(mod),s:hint.s||(map.s===undefined?g.s:''),c:hint.c||(map.c===undefined?g.c:'')}}
     else x=split(name,ctx,hint);
-    /* Teknosa aynı telefonu iki adla yazıyor */
+    /* Teknosa'nın iki ayrı adla yazdığı telefonlar */
     if(x.cat==='Telefon'&&/^fold ?7$/i.test(x.model))x.model='Fold7 5G';
+    if(/^tcl$/i.test(x.brand)&&/^alcatel /i.test(x.model)){x.brand='Alcatel';x.model=x.model.slice(8)}
     const it={p:[x.cat,x.brand,x.model,x.s,x.c],sap,row:n,full,name};if(!full||(map.desc!==undefined&&name))it.d=name;
     const o=seen.get(sap);if(o){if(key(o.p)!==key(it.p))bad.push({row:n,why:`${sap} kodu ${o.row}. satırda başka bir üründe`,name});return}
     seen.set(sap,it);list.push(it)});
