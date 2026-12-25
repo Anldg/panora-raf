@@ -58,12 +58,12 @@ main{padding-block:20px 48px}
 .tiles button{background:var(--tint);border-radius:18px;padding:16px 16px 14px;text-align:left;display:grid;gap:10px}
 .tiles svg{height:108px;width:100%}
 .tiles b{font-size:19px;font-weight:800;line-height:1.2}
-.tiles button{position:relative;align-content:end;transition:transform .12s}.tiles button:active{transform:scale(.97)}
+.tiles button{position:relative;align-content:start;transition:transform .12s}.tiles button:active{transform:scale(.97)}
 .tiles small{color:var(--soft);font-size:15px;font-weight:500;display:block}
 .t0{background:light-dark(#ffe6d6,#573625)!important}.t1{background:light-dark(#e3ecfb,#2c3d59)!important}.t2{background:light-dark(#fff1c4,#50431f)!important}.t3{background:light-dark(#fde2e8,#56303b)!important}.t4{background:light-dark(#dcf1ea,#234a41)!important}.t5{background:light-dark(#ece6fa,#3f365c)!important}
-.fan{overflow:hidden;margin-inline:-16px;display:flex;justify-content:center;height:108px}.fan svg{width:150px;flex:none;margin-inline:-54px;height:108px}.fan.wide svg{margin-inline:-62px;width:170px}
-.gb b{font-size:40px;line-height:1}.gb button{min-height:116px}.gb b span{font-size:19px;margin-left:5px}
-.pic{width:62px;height:62px;border-radius:14px;flex:none;display:grid;place-items:center}.pic svg{width:58px;height:50px}
+.fan{overflow:hidden;margin-inline:-16px;display:flex;justify-content:center;height:108px}.fan svg{width:150px;flex:none;margin-inline:-54px;height:108px}.duo{position:relative;height:108px}.duo svg{position:absolute;width:64%;height:78px;left:-5%;top:0}.duo svg+svg{left:auto;right:-6%;top:auto;bottom:0}
+.gb b{font-size:40px;line-height:1}.gb button{min-height:116px;align-content:end}.gb b span{font-size:19px;margin-left:5px}
+.pic{width:62px;height:62px;border-radius:14px;flex:none;display:grid;place-items:center}.pic svg{width:58px;height:50px}.list .pic+b{overflow-wrap:anywhere}
 .list.rich button{min-height:84px}.sw{display:flex;gap:5px;margin-top:6px}.sw span{width:16px;height:16px;border-radius:50%;border:1px solid light-dark(#0003,#fff6)}
 .list{border-top:1px solid var(--line)}
 .list button{width:100%;min-height:62px;display:flex;align-items:center;gap:14px;text-align:left;border-bottom:1px solid var(--line);padding:10px 4px}
@@ -149,6 +149,7 @@ li b{font-weight:600}li span{display:block;color:var(--soft)}
 </div>
 
 <script src="sap-dosya/excel.js?v=20261226a"></script>
+<script src="sap-dosya/cizim.js?v=20261226c"></script>
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -224,10 +225,26 @@ addEventListener('hashchange',()=>{const n=+(location.hash.match(/^#adim-(\d)$/)
   if(cur&&n<path.length&&!busy){path=back(n);admin=false;draw()}});
 
 const NEU='#d3d5da',known=c=>c&&HEX.some(h=>low(c).includes(h[0]));
-const shades=l=>{const m=new Map();for(const i of l)if(known(i.p[4])){const h=hex(i.p[4]);m.set(h,(m.get(h)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
+/* Renk sütunu boşsa ürün adında geçen renk kullanılır, o da yoksa açık gri */
+const SOZ=[['siyah|black','#212124'],['beyaz|white','#f7f6f3'],['lacivert|navy','#26355c'],['mavi|blue|turkuaz','#7fa3cb'],['kırmızı|red|bordo','#c9352b'],['pembe|pink|roze','#f0b3c4'],['yeşil|green|mint','#8fb59a'],['mor|lila|lavanta|purple|moru','#a48fcb'],['turuncu|orange','#e8702a'],['sarı|yellow','#f2cf5b'],['gold|altın','#e2c79a'],['krem|bej','#e6d8bf'],['kahverengi|taba','#7a4d33'],['gümüş|silver','#d9dadd'],['gri|grey|antrasit|grafit','#8b8d93']].map(([a,h])=>[new RegExp('(?:^| )(?:'+a+')(?:[ıiuüsn]{0,3})(?= |$)','g'),h]);
+const RM=new Map(),ad=i=>i.p.slice(1).join(' ')+' '+(i.d||'');
+const renk=i=>{if(known(i.p[4]))return hex(i.p[4]);const t=low(i.p.slice(2).join(' ')).replace(/altın uçlu|kırmızı ışık|mavi ışık/g,'');if(RM.has(t))return RM.get(t);let e=-1,h='';for(const[r,x]of SOZ)for(const m of t.matchAll(r))if(m.index>e){e=m.index;h=x}RM.set(t,h);return h};
+const kind=i=>Cizim.tur(i.p[0],ad(i));
+const pic=(i,h=renk(i))=>{const t=kind(i);return t?`<svg viewBox="0 0 200 160" aria-hidden="true">${Cizim.ciz(t,h||NEU,i.p[1])}</svg>`:art(i.p[0],h||NEU)};
+const shades=l=>{const m=new Map();for(const i of l){const h=renk(i);if(h)m.set(h,(m.get(h)||0)+1)}return[...m].sort((a,b)=>b[1]-a[1]).map(x=>x[0])};
 const tone=c=>'t'+Math.max(0,ORDER.indexOf(low(c)))%6;
-const fan=(l,c)=>{const h=shades(l).slice(0,3);if(h.length===3)h.splice(1,0,h.shift());return`<div class="fan${/telefon/.test(low(c))?'':' wide'}">${(/telefon|saat|kılıf|hoparl/.test(low(c))?(h.length?h:[NEU]):[h[1]||h[0]||NEU]).map(x=>art(c,x)).join('')}</div>`};
-const rows=l=>`<div class="list">${l.map(i=>`<button type="button" data-sap="${items.indexOf(i)}"><span class="dot" style="background:${hex(i.p[4])}"></span><b>${esc(i.p[2])}<small>${esc([i.p[1],i.p[3],i.p[4]].filter(Boolean).join(' · '))}</small></b><small>${esc(i.sap)}</small></button>`).join('')}</div>`;
+/* Markanın en çok bulunan, birbirinden farklı ürünleri */
+const pick=(l,n)=>{const m=new Map();for(const i of l){const k=kind(i);m.has(k)?m.get(k).push(i):m.set(k,[i])}
+  const g=[...m.values()].sort((a,b)=>b.length-a.length),out=[],hs=new Set();
+  const take=a=>{const i=a.find(x=>!out.includes(x)&&!hs.has(renk(x)))||a.find(x=>!out.includes(x));if(i){out.push(i);hs.add(renk(i))}};
+  for(const a of g)if(out.length<n)take(a);
+  if(out.length<n&&g.length)for(const i of g[0])if(out.length<n&&renk(i)&&!hs.has(renk(i))){out.push(i);hs.add(renk(i))}
+  return out};
+const fan=(l,c)=>{if(/telefon|saat/.test(low(c))){const f=pick(l,3);return`<div class="fan">${f.map(i=>pic(i)).join('')}</div>`}
+  if(isTvCat(c)){const m=[...l].sort((a,b)=>size(b.p[3])-size(a.p[3]))[0];return`<div class="fan">${pic(m)}</div>`}
+  const f=pick(l,2);return f.length>1?`<div class="duo">${f.map(i=>pic(i)).join('')}</div>`:pic(f[0])};
+const isTvCat=c=>low(c)==='televizyon';
+const rows=l=>`<div class="list">${l.map(i=>`<button type="button" data-sap="${items.indexOf(i)}"><span class="pic ${tone(i.p[0])}">${pic(i)}</span><b>${esc(i.p[2])}<small>${esc([i.p[1],i.p[3],i.p[4]].filter(Boolean).join(' · '))}</small></b><small>${esc(i.sap)}</small></button>`).join('')}</div>`;
 
 const hits=q=>{const w=low(q).split(' ');return items.filter(i=>{const t=low(i.p.join(' ')+' '+i.sap+' '+(i.d||''))+' '+low(i.p.join('')).replace(/ /g,'');return w.every(x=>t.includes(x))})};
 function draw(){
@@ -244,7 +261,7 @@ function draw(){
   if(q){const f=hits(q);
     v.innerHTML=f.length?`<p class="soft" style="margin-bottom:10px">${f.length} sonuç${f.length>60?', ilk 60 gösteriliyor':''}</p>`+rows(f.slice(0,60)):'<div class="empty"><h2>Sonuç yok</h2><p>Daha kısa yaz ya da SAP kodunun bir bölümünü dene.</p></div>';return}
   if(d===5){const l=under(path),i=l[0];if(!i){go(path.slice(0,2));return}
-    v.innerHTML=`<div class="res ${tone(i.p[0])}">${art(i.p[0],hex(i.p[4]))}<p><b>${esc(label(i.p))}</b></p>${l.length>1?`<span class="tag">Bu üründe ${l.length} kod var</span>`:''}${l.map((x,k)=>`<div class="multi">${l.length>1&&x.d?`<p class="soft">${esc(x.d)}</p>`:''}<p class="code">${esc(x.sap)}</p><button type="button" class="main" data-copy="${k}">Kodu kopyala</button></div>`).join('')}<button type="button" class="sec" id="fresh">Yeni ürün</button></div>`;
+    v.innerHTML=`<div class="res ${tone(i.p[0])}">${pic(i)}<p><b>${esc(label(i.p))}</b></p>${l.length>1?`<span class="tag">Bu üründe ${l.length} kod var</span>`:''}${l.map((x,k)=>`<div class="multi">${l.length>1&&x.d?`<p class="soft">${esc(x.d)}</p>`:''}<p class="code">${esc(x.sap)}</p><button type="button" class="main" data-copy="${k}">Kodu kopyala</button></div>`).join('')}<button type="button" class="sec" id="fresh">Yeni ürün</button></div>`;
     v.querySelectorAll('[data-copy]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText(l[b.dataset.copy].sap);b.textContent='Kopyalandı'}catch{b.textContent='Koda basılı tutup kopyala'}setTimeout(()=>b.textContent='Kodu kopyala',2000)});
     $('fresh').onclick=()=>go([]);
     recent=[i.sap,...recent.filter(x=>x!==i.sap)].slice(0,4);try{localStorage.setItem('sap-son',JSON.stringify(recent))}catch{}return}
@@ -254,10 +271,10 @@ function draw(){
   if(d===0){const r=recent.map(s=>items.find(i=>i.sap===s)).filter(Boolean);
     v.innerHTML=`<div class="tiles">${o.map((x,k)=>`<button type="button" class="t${k%6}" data-v="${esc(x.v)}">${art(x.v,TC[k%6])}<span><b>${esc(x.v)}</b><small>${x.n} ürün</small></span></button>`).join('')}</div>`+(r.length?`<section class="recent"><h2>Son baktıkların</h2>${rows(r)}</section>`:'')}
   else{const c=path[0],t=tone(c),of=x=>under([...path,x.v]),nm=x=>esc(x.v||'Belirtilmemiş');
-    if(d===1)v.innerHTML=`<div class="tiles">${o.map(x=>`<button type="button" class="${t}" data-v="${esc(x.v)}">${fan(of(x),c)}<span><b>${nm(x)}</b><small>${x.n} ürün</small></span></button>`).join('')}</div>`;
+    if(d===1)v.innerHTML=`<div class="tiles">${o.map((x,k)=>`<button type="button" class="t${k%6}" data-v="${esc(x.v)}">${fan(of(x),c)}<span><b>${nm(x)}</b><small>${x.n} ürün</small></span></button>`).join('')}</div>`;
     else if(d===3&&o.every(x=>/^\d+ (GB|TB)$/.test(x.v)))v.innerHTML=`<div class="tiles gb">${o.map(x=>`<button type="button" class="${t}" data-v="${esc(x.v)}"><b>${esc(x.v.split(' ')[0])}<span>${esc(x.v.split(' ')[1])}</span></b><small>${new Set(of(x).map(i=>low(i.p[4]))).size} renk</small></button>`).join('')}</div>`;
-    else if(d===4&&o.every(x=>known(x.v)&&x.v.length<24))v.innerHTML=`<div class="tiles">${o.map(x=>`<button type="button" class="${t}" data-v="${esc(x.v)}">${art(c,hex(x.v))}<b>${nm(x)}</b></button>`).join('')}</div>`;
-    else v.innerHTML=`<div class="list rich">${o.map(x=>{const h=shades(of(x));return`<button type="button" data-v="${esc(x.v)}"><span class="pic ${t}">${art(c,h[0]||NEU)}</span><b>${nm(x)}${d===2&&h.length>1?`<span class="sw">${h.slice(0,8).map(y=>`<span style="background:${y}"></span>`).join('')}</span>`:''}</b><i aria-hidden="true">›</i></button>`}).join('')}</div>`}
+    else if(d===4&&o.every(x=>known(x.v)&&x.v.length<24))v.innerHTML=`<div class="tiles">${o.map(x=>`<button type="button" class="${t}" data-v="${esc(x.v)}">${pic(of(x)[0])}<b>${nm(x)}</b></button>`).join('')}</div>`;
+    else v.innerHTML=`<div class="list rich">${o.map(x=>{const h=shades(of(x));return`<button type="button" data-v="${esc(x.v)}"><span class="pic ${t}">${pic(of(x).find(i=>renk(i)===h[0])||of(x)[0])}</span><b>${nm(x)}${d===2&&h.length>1?`<span class="sw">${h.slice(0,8).map(y=>`<span style="background:${y}"></span>`).join('')}</span>`:''}</b><i aria-hidden="true">›</i></button>`}).join('')}</div>`}
 }
 $('view').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.v!==undefined)go([...path,b.dataset.v]);else if(b.dataset.sap)go(items[b.dataset.sap].p.slice())};
 $('crumbs').onclick=e=>{const b=e.target.closest('button');if(b)go(path.slice(0,+b.dataset.c))};
@@ -283,7 +300,7 @@ async function moveToken(){const t=get('sap-token');if(!t)return;try{await dec(t
 const newKey=raw=>crypto.subtle.importKey('raw',raw,'AES-GCM',false,['encrypt','decrypt']);
 /* Açılış: önce cihazdaki liste, sonra sitedeki daha yeniyse o. Eski sürümün şifreli kaydı bir kez çevrilir. */
 /* Tarayıcı eski sürümü saklamışsa yenisine geçer. Program her değiştiğinde SURUM ve excel.js?v= birlikte artar. */
-const SURUM='20261226b';
+const SURUM='20261226c';
 async function fresh(){try{const r=await timed('sap.html?t='+Date.now(),{cache:'no-store'},8000);if(!r.ok)return true;const v=((await r.text()).match(/const SURUM='([^']+)'/)||[])[1];
   if(!v||v===SURUM||sessionStorage.getItem('sap-surum')===v)return true;sessionStorage.setItem('sap-surum',v);location.replace('sap.html?v='+v);return false}catch{return true}}
 async function start(){let l=local();
