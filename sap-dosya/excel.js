@@ -177,6 +177,8 @@ function build(rows,head,map,items){
     /* Teknosa'nın iki ayrı adla yazdığı telefonlar */
     if(x.cat==='Telefon'&&/^fold ?7$/i.test(x.model))x.model='Fold7 5G';
     if(/^tcl$/i.test(x.brand)&&/^alcatel /i.test(x.model)){x.brand='Alcatel';x.model=x.model.slice(8)}
+    /* Soundcore, Anker'in markası */
+    if(/^soundcore$/i.test(x.brand)){x.brand='Anker';x.model=/^liberty 5 tws/i.test(x.model)?'Soundcore Liberty 5 TWS A3957':/^aeroclip/i.test(x.model)?'Soundcore Aeroclip Ows A3388':'Soundcore '+x.model}
     const it={p:[x.cat,x.brand,x.model,x.s,x.c],sap,row:n,full,name};if(!full||(map.desc!==undefined&&name))it.d=name;
     const o=seen.get(sap);if(o){if(key(o.p)!==key(it.p))bad.push({row:n,why:`${sap} kodu ${o.row}. satırda başka bir üründe`,name});return}
     seen.set(sap,it);list.push(it)});
