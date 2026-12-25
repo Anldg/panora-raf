@@ -48,6 +48,12 @@ const DEVICE=new Set(['Telefon','Tablet','Bilgisayar','Akıllı saat','Kulaklık
 /* İlk uyan kural geçerlidir, sıra önemlidir */
 const CATRE=[
  ['Hizmet ve yazılım',/siber servis|servis paketi|guvenligi .*paketi|garanti paketi|uzatilmis garanti|sigorta|kaspersky|microsoft 365|office 365|\boffice\b.*lisans|abonelik|antivirus|hediye karti/],
+ /* Başka kategorinin sözcüğünü taşıyan, sık karışan ürünler */
+ ['Aksesuar',/telefon (tutucu|tutacag|stand)|(arac|bisiklet|motosiklet|masa) .*tutucu/],
+ ['Süpürge ve temizlik',/robot su?purge|^karcher\b/],
+ ['Şarj ve kablo',/akim koru/],
+ ['İklimlendirme',/hava (sogutucu|serinletici|nemlendirici|temizleyici)|air purifier/],
+ ['Hoparlör ve ses',/^(?!.*(kulaklik|earspeaker)).*(\bhoparlor(u)?\b.*\btws\b|\btws\b.*\bhoparlor|stormbox|xsound)|\bdji mic\b/],
  ['Akıllı saat',/watch (se|series|ultra|hermes).*(gps|kasa)|(akilli |cocuk )+saat(i)?(?!.*(kordon|kilif|koruyucu))/],
  ['Çanta',/\bcanta(si)?\b|\bvaliz\b|\bcase logic\b/],
  ['Saat kordonu',/kordon(?!lu)|watch band|akilli saat kayis/],
@@ -66,12 +72,12 @@ const CATRE=[
  ['Akıllı saat',/akilli (saat|bileklik|yuzuk)|\bwatch ?\d*\b|smart ?band|\bband \d/],
  ['Kamera ve drone',/drone|kamera|fotograf|\bdji\b|gopro|gimbal|polaroid|instax|\blens\b|\bflas\b|\btripod/],
  ['Scooter ve bisiklet',/scooter|bisiklet|hoverboard/],
- ['Kişisel bakım',/\bsac\b|tiras|epila|dis (fircasi|arasi|bakim)|sonicare|\bipl\b|duzlestirici|masaj|airwrap|supersonic|sekillendir|\bcilt|\bagda|tansiyon|manikur|baskul|agiz dusu|bukle|\bmasa(si|li)\b.*(sac|mm)|\bmm\b.*masa|fircasi basli|clipper|\bfon\b|burun kil|sakal|erkek bakim|sleek curl|banyo tarti|vucut tarti/],
+ ['Kişisel bakım',/\bsac\b|tiras|epila|dis (fircasi|arasi|bakim)|sonicare|\bipl\b|duzlestirici|masaj|airwrap|supersonic|sekillendir|\bcilt|\bagda|tansiyon|manikur|baskul|agiz dusu|bukle|\bmasa(si|li)\b.*(sac|mm)|\bmm\b.*masa|fircasi basli|clipper|\bfon\b|burun kil|sakal|(erkek|vucut) bakim|body groom|sleek curl|banyo tarti|vucut tarti/],
  ['Süpürge ve temizlik',/supurge|toz torbasi|islak kuru|paspas|winbot|cam silme|cam temizl|basincli|yikama makinesi(?!.*(kurutmali|camasir))|buharli temizl|hali yikama|vakum|dustbag|aquawash|hijyen istasyon|leke cikarma|\bmop\b|temizlik seti|\bkarcher\b|spotclean|\brobot (?!mutfak)/],
  ['Ütü',/\butu(su)?\b|buhar(li)? (kazan|duzelt)|kirisik|tuy toplayici|dikis makinesi/],
  ['İklimlendirme',/klima|vantilator|^(?!.*su isitici).*isitici|hava temizle|nemlendir|nem alma|\bbtu\b|\bsoba|kombi|radyator|termosifon|serinletici|konvektor|\bfan(i)?\b(?!li)/],
  ['Beyaz eşya',/buzdolabi|camasir|bulasik|kurutma makinesi|ankastre|derin dondurucu|davlumbaz|aspirator|\bfirin(i)?\b|\bocak\b|mikrodalga|sogutucu dolap|su sebili|\bdondurucu/],
- ['Mutfak',/buz makinesi|kopurtucu|su isitici|kahve|espresso|blender|air ?fryer|fritoz|\bcay|kettle|su isitici|tost|izgara|mikser|mutfak|kiyma|ekmek|dograyici|tencere|dondurma|nespresso|narenciye|meyve|pisirici|waffle|yogurt|baharat|ogutucu|semaver|stand mikser|su aritma|rondo|yumurta|misir|\btava|\bsut\b|mama|barista|pisirme|tartisi|\bcafe\b/],
+ ['Mutfak',/buz makinesi|kopurtucu|su isitici|kahve|espresso|blender|air ?fryer|fritoz|\bcay|kettle|su isitici|tost|izgara|mikser|mutfak|kiyma|ekmek|dograyici|tencere|dondurma|nespresso|narenciye|meyve|pisirici|waffle|yogurt|baharat|\bogutucu|semaver|stand mikser|su aritma|rondo|yumurta|misir|\btava|\bsut\b|barista|pisirme|tartisi|\bcafe\b/],
  ['Televizyon',/\btv\b|televizyon|ambilight|ekran.*(uhd|4k|qled|oled)|webos|tv box|\bvidaa/],
  ['Bilgisayar donanımı',/mouse|deathadder|basilisk|coklayici|hyperx alloy|\bfare(si)?\b|bilek destegi|klavye|keyboard|webcam|\bhub\b|\bssd\b|harddisk|\bhdd\b|\bdisk\b|bellek|hafiza karti|micro ?sd|router|modem|access point|\bmesh\b|mbps|menzil|ethernet|\bswitch\b|ekran karti|anakart|islemci|sogutucu|\bddr\d|usb|dock|deco|sunum/],
  ['Akıllı ev',/ampul|\bgovee\b|led serit|sensor|kapi zili|akilli (ev|kilit|priz)|aydinlatma|\blamba|\bisik|kedi|kopek|\bpet/],
